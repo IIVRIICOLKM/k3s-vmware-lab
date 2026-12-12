@@ -3,7 +3,7 @@
 연구제안서 14·15번 슬라이드의 "중단 상황 시나리오"를 실제로 돌리기 위한 설계 문서다(검증 실험 13–16주).
 물리 호스트가 하나인 구성에서 **막을 수 없는 장애**와 **막을 수 있는 장애**를 나누고, 막을 수 있는 장애를 하나씩 일으켜 복구 시간과 영향을 잰다.
 
-- 상태(2026-11-23, 12주차 첫날): **설계와 실행 스크립트까지 끝났고, 13주 몫(`inspect`, F7, F8 CPU, F1 CPU)에 이어 14주 몫(순서 4~6)을 앞당겨 실행했다.** 13주 몫 결과는 `docs/labs/fault-inspect-20261122-1940.md`, `fault-overload-20261122-1943.md`, `fault-bad-deploy-20261122-2038.md`, `fault-infer-kill-20261122-2041.md`와 `docs/labs/fault-week13-summary-20261122.md`에, 14주 몫(F6, F4, F1 CPU 반복·graceful, GPU 변형 F5·F1·F8, F2 force·graceful)의 보고서와 요약·인계는 `docs/labs/fault-week14-summary-20261123.md`에 있다(실행 결과는 6절). **남은 것은 F3 `node-stop`(기본 → `--spread` → `--toleration-seconds 30`, 15주 몫)과 재시험이다.** 실험 실행은 실험마다 총괄 승인을 받는다.
+- 상태(2026-12-13, 14주차): **모든 실험(F1~F8)을 실제 클러스터에서 실행했다.** 13주 몫은 `docs/labs/fault-week13-summary-20261122.md`, 14주 몫(F6, F4, F1 반복·graceful, GPU 변형 F5·F1·F8, F2)은 `docs/labs/fault-week14-summary-20261123.md`, 15주 몫(F3 기본 → `--spread` → `--toleration-seconds 30`)과 재시험(F6 긴 중단, F1 큰 모델), 정상 실행 시나리오·재현성 최종 검증은 `docs/labs/fault-week15-summary-20261213.md`에 있다(실행 결과는 6절). 실험 실행은 실험마다 총괄 승인을 받는다.
 - 실행 스크립트: `scripts/fault-test.sh` (하위 명령 하나가 실험 하나). `--dry-run`으로 절차만 볼 수 있다.
 - 결과 보고서: 실험마다 `docs/labs/fault-<실험>-<날짜>.md`가 만들어진다.
 - 근거: `docs/progress-week09.md`("장애 영역 정리"), 기존 시험 기록 `docs/labs/`, 저장소의 매니페스트·차트·Ansible 설정.
@@ -223,7 +223,19 @@ Prometheus 쿼리(스크립트에 들어 있음, 모니터링 배포 뒤 확인)
 | 6 | F2 force | `fault-train-kill-20261123-0413.md` | PASS 8 / FAIL 0 | 중단→재개 15.8초, 재개 에폭 2, 완료 에폭 손실 0 |
 | 6 | F2 graceful | `fault-train-kill-20261123-0416.md`, `train-resume-20261123-0416.md` | PASS 9 / FAIL 0 (안쪽 6 / 0) | 중단→재개 14.1초, 재개 체크포인트 = 중단 체크포인트(손실 0) |
 
-계획과 달라진 점과 인계는 `docs/labs/fault-week14-summary-20261123.md`에 있다. 7번(F3 `node-stop`)은 하지 않았다.
+계획과 달라진 점과 인계는 `docs/labs/fault-week14-summary-20261123.md`에 있다.
+
+### 6.2 실행 결과 (2026-12-12 ~ 13, 15주 몫을 앞당겨 실행)
+
+| 순서 | 실험 | 보고서(`docs/labs/`) | 결과 | 핵심 |
+|---|---|---|---|---|
+| 7 | F3 기본 | `fault-node-stop-20261212-2340.md` | PASS 7 / FAIL 0 | NotReady 53.2초, 재배치 354.8초, 서비스 공백 354.4초(3개가 한 노드) |
+| 7 | F3 `--spread` | `fault-node-stop-20261212-2349.md` | PASS 7 / FAIL 0 | 재배치 345.6초, 서비스 공백 57.2초(실패 35 / 3304) |
+| 7 | F3 `--toleration-seconds 30` | `fault-node-stop-20261212-2357.md` | PASS 7 / FAIL 0 | 재배치 72.3초(NotReady 뒤 31.0초), 서비스 공백 71.5초 |
+| 재시험 | F6 중단 180초 | `fault-registry-down-20261213-0000.md` | PASS 8 / FAIL 0 | t_pull 3.3초(60초 중단 때 40.7초, 재시도 간격의 위치에 따라 다름) |
+| 재시험 | F1 큰 모델 CPU·GPU | `fault-infer-kill-20261213-0004.md`, `-0005.md` | PASS 8·9 / FAIL 0 | 68 MB 모델 복구 1.5초(CPU)·2.7초(GPU), 10초 기준 안 |
+
+F3에서 worker-cpu-2의 Argo CD와 Gitea(`role=app` 노드에만 뜸)도 함께 멈췄다가 VM이 돌아온 뒤 다시 떴다. 계획과 달라진 점과 평가 기준 판정은 `docs/labs/fault-week15-summary-20261213.md`에 있다.
 
 일정 제안(1주차 = 9/7, 총괄이 조정): 13주(11/30~12/6) `inspect`와 순서 1~3, 14주(12/7~13) 순서 4~6, 15주(12/14~20) 순서 7과 재시험, 16주(12/21~27) 결과 정리와 최종 보고.
 모니터링(12–14주)이 배포되면 Prometheus·Grafana 근거를 같이 남긴다.

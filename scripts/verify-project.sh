@@ -172,6 +172,7 @@ required=(
   scripts/provider-smoke-test.sh
   scripts/register-vms.sh
   scripts/render-inventory.sh
+  scripts/scenario-test.sh
   scripts/tf.sh
   scripts/train-resume-test.sh
   scripts/verify-project.sh

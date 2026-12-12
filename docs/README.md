@@ -94,6 +94,7 @@
 - `infer-bench.sh`의 과부하 시험은 큐 20에 요청 300개를 동시 150개씩 보낸다.
 - 이 그림은 11/5 기준이다. 그 뒤에 추가된 스크립트는 아직 그리지 않았다. 각 파일 머리의 한글 주석에 흐름이 적혀 있다.
   - 작업 DB: `mysql-deploy.sh`, `job.sh`, `job-db-test.sh`
+  - 정상 실행 시나리오·재현성 최종 검증: `scenario-test.sh`
   - 추론 GPU 시험: `infer-gpu-bench.sh`
   - 장애 실험: `fault-test.sh` (설계는 [`plan-week13-verification.md`](plan-week13-verification.md))
   - 자원 한도 점검: `capacity-report.sh` (배치와 메모리 한도는 [`plan-week11-capacity.md`](plan-week11-capacity.md))
@@ -113,3 +114,5 @@
 | 코드 변경에서 배포까지 (성공 1회, 단위 시험 실패 차단 1회, 되돌리기 1회, 지연 p50/p95) | [`labs/cicd-e2e-20261122-2141.md`](labs/cicd-e2e-20261122-2141.md) |
 | 장애 실험 첫 단계 요약 (점검, 과부하, 잘못된 배포, 추론 파드 강제 종료. 실험별 보고서는 `fault-*`) | [`labs/fault-week13-summary-20261122.md`](labs/fault-week13-summary-20261122.md) |
 | 장애 실험 14주 몫 요약 (레지스트리·MySQL 중단, 추론 파드 종료 반복·graceful, GPU 실험, 학습 파드 중단·재개, Grafana 화면. 실험별 보고서는 `fault-*-20261123-*`, 학습 재개는 `train-resume-20261123-0416.md`) | [`labs/fault-week14-summary-20261123.md`](labs/fault-week14-summary-20261123.md) |
+| 검증 실험 마무리 요약 (노드 정지 3종, 재시험, 평가 기준 판정. 노드 정지 보고서는 `fault-node-stop-*`) | [`labs/fault-week15-summary-20261213.md`](labs/fault-week15-summary-20261213.md) |
+| 정상 실행 시나리오 최종 검증 (전체 흐름, 요청 300건 분배, 재현성 2회) | [`labs/scenario-20261212-2316.md`](labs/scenario-20261212-2316.md) |
