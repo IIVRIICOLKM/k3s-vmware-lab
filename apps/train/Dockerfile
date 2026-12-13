@@ -1,5 +1,5 @@
 # Training image: PyTorch runtime + train.py. CUDA 13.0 is the newest the host driver (580) supports.
-# Built in the cluster by scripts/image-build.sh (Kaniko) and pushed to the in-cluster registry.
+# Built in the cluster by scripts/workload/image-build.sh (Kaniko) and pushed to the in-cluster registry.
 # The folder stays flat (files only): the build context is shipped to the cluster as a ConfigMap.
 FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
 WORKDIR /app

@@ -1,4 +1,4 @@
-# Inference worker image (proposal slide 10). Built in the cluster by scripts/image-build.sh (Kaniko).
+# Inference worker image (proposal slide 10). Built in the cluster by scripts/workload/image-build.sh (Kaniko).
 # Stage 1 fetches cpp-httplib (a single 860 KB header) at a pinned version and SHA-256 instead of committing it,
 # which also keeps the build context under the ConfigMap limit.
 # Stage 2 compiles with the CUDA 13.0 toolkit (the newest the host driver 580 supports) for the RTX 3090 (sm_86).

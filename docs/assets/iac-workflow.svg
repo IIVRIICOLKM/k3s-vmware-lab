@@ -74,7 +74,7 @@ text { font-family: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD 
 <text x="472" y="955" class="cl">+ vmrest 현재 IP</text>
 <g filter="url(#shadow)"><rect x="850" y="870" width="310" height="112" rx="16" fill="#2b2112" stroke="#ffb84d" stroke-width="2"/></g>
 <text x="872" y="906" class="ct">Workstation UI 등록</text>
-<text x="872" y="933" class="cl">scripts/register-vms.sh</text>
+<text x="872" y="933" class="cl">scripts/provision/register-vms.sh</text>
 <text x="872" y="955" class="cl">누락 VMX만 멱등 등록</text>
 <g filter="url(#shadow)"><rect x="450" y="1050" width="310" height="112" rx="16" fill="#0f2238" stroke="#35c4ff" stroke-width="2"/></g>
 <text x="472" y="1086" class="ct">3. Ansible</text>

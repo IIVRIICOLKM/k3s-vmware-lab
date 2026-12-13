@@ -6,7 +6,7 @@
 # [한국어 설명] 대시보드 화면. worker-cpu-1(role=platform)에 1개.
 #   - 데이터소스 둘(Prometheus, MySQL 읽기 전용)과 대시보드 세 개를 ConfigMap으로 자동 등록한다.
 #     그래서 PVC가 필요 없다(emptyDir). 파드를 다시 띄워도 같은 화면이 다시 생긴다.
-#   - 비밀번호는 Secret grafana-secrets에서 환경변수로 받는다(scripts/monitoring-deploy.sh가 만든다). Git에는 없다.
+#   - 비밀번호는 Secret grafana-secrets에서 환경변수로 받는다(scripts/platform/monitoring-deploy.sh가 만든다). Git에는 없다.
 #   - 밖으로 열지 않는다(ClusterIP). 보려면: kubectl -n monitoring port-forward svc/grafana 3000:3000
 #   - 메모리: requests 192Mi / limits 512Mi. 배포 뒤 실측 작업 집합이 약 335Mi로 처음 limit 384Mi의 87%였다(2026-11-22).
 #     OOMKilled를 피하려고 limit만 512Mi로 올렸다. requests는 그대로다.

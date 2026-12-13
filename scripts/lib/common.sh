@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Shared helpers for k3s-vmware-lab scripts. Source this file; do not execute it.
 
-# [한국어 설명] 모든 scripts/*.sh가 맨 위에서 `source`로 불러오는 공통 라이브러리.
+# [한국어 설명] 모든 scripts/<역할>/*.sh가 맨 위에서 `source`로 불러오는 공통 라이브러리.
 #   실행하는 파일이 아니라 "불러오는" 파일이라서 실행 권한(+x)과 shebang(#!)이 없다.
 #   여기서 정의하는 것: 경로 변수(LAB_*), vmrest 접속 정보(VMREST_*), 고정 버전(PIN_*),
 #   공통 함수(log, die, load_vmrest_env, vmrest_api, vmrest_find_id_by_name, vmrest_power_state, workstation_default_vm_dir)

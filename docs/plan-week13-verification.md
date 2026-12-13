@@ -4,7 +4,7 @@
 물리 호스트가 하나인 구성에서 **막을 수 없는 장애**와 **막을 수 있는 장애**를 나누고, 막을 수 있는 장애를 하나씩 일으켜 복구 시간과 영향을 잰다.
 
 - 상태(2026-12-13, 14주차): **모든 실험(F1~F8)을 실제 클러스터에서 실행했다.** 13주 몫은 `docs/labs/fault-week13-summary-20261122.md`, 14주 몫(F6, F4, F1 반복·graceful, GPU 변형 F5·F1·F8, F2)은 `docs/labs/fault-week14-summary-20261123.md`, 15주 몫(F3 기본 → `--spread` → `--toleration-seconds 30`)과 재시험(F6 긴 중단, F1 큰 모델), 정상 실행 시나리오·재현성 최종 검증은 `docs/labs/fault-week15-summary-20261213.md`에 있다(실행 결과는 6절). 실험 실행은 실험마다 총괄 승인을 받는다.
-- 실행 스크립트: `scripts/fault-test.sh` (하위 명령 하나가 실험 하나). `--dry-run`으로 절차만 볼 수 있다.
+- 실행 스크립트: `scripts/verify/fault-test.sh` (하위 명령 하나가 실험 하나). `--dry-run`으로 절차만 볼 수 있다.
 - 결과 보고서: 실험마다 `docs/labs/fault-<실험>-<날짜>.md`가 만들어진다.
 - 근거: `docs/progress-week09.md`("장애 영역 정리"), 기존 시험 기록 `docs/labs/`, 저장소의 매니페스트·차트·Ansible 설정.
 - 이 문서의 **"예상"** 표시는 코드와 설정을 읽고 세운 가설이다. 실험하기 전에는 측정값이 아니다.
@@ -33,15 +33,15 @@
 | 추론 워커 | gpu-host 고정 | 1개 | 모델은 위 hostPath에서 읽음 | `values.yaml`의 `nodeSelector: role=gpu`, `infer-deployment.yaml`의 `models` 볼륨 |
 | API·전처리 파드 대역 | worker-cpu-2 선호 | 3개 | 없음(무상태) | `infra/k8s/labs/20-echo-api.yaml` |
 
-`scripts/fault-test.sh inspect`가 같은 내용을 실제 클러스터에서 읽기 전용으로 모아 `docs/labs/fault-inspect-<날짜>.md`에 남긴다(노드 수, 컨트롤 플레인 수, PV가 묶인 노드, 복제본 1개짜리 Deployment, GPU 수).
+`scripts/verify/fault-test.sh inspect`가 같은 내용을 실제 클러스터에서 읽기 전용으로 모아 `docs/labs/fault-inspect-<날짜>.md`에 남긴다(노드 수, 컨트롤 플레인 수, PV가 묶인 노드, 복제본 1개짜리 Deployment, GPU 수).
 
 ### 2.2 막을 수 없는 장애 (실험하지 않고 기록)
 
 | 장애 | 왜 막을 수 없나 | 일어나면 | 복구 가능한 것 / 잃는 것 |
 |---|---|---|---|
-| 물리 호스트 정전·OS 중단·재부팅 | 호스트가 하나라서 VM 3대와 gpu-host가 한꺼번에 내려간다. 복제본을 둘 다른 장비가 없다. | 클러스터 전체 중단. 예: 2026-11-20 커널 업데이트 뒤 VMware 커널 모듈(vmmon, vmnet)이 없어 VM을 켜지 못했다(총괄 기록, 저장소 문서에는 아직 없음). | 호스트가 돌아오고 모듈이 맞으면 `scripts/entry.sh`로 VM·노드 복구. 디스크 데이터는 그대로. |
+| 물리 호스트 정전·OS 중단·재부팅 | 호스트가 하나라서 VM 3대와 gpu-host가 한꺼번에 내려간다. 복제본을 둘 다른 장비가 없다. | 클러스터 전체 중단. 예: 2026-11-20 커널 업데이트 뒤 VMware 커널 모듈(vmmon, vmnet)이 없어 VM을 켜지 못했다(총괄 기록, 저장소 문서에는 아직 없음). | 호스트가 돌아오고 모듈이 맞으면 `scripts/provision/entry.sh`로 VM·노드 복구. 디스크 데이터는 그대로. |
 | GPU 고장 | GPU가 1장, GPU 노드가 gpu-host 하나다. | 학습 Job은 GPU 1개를 요청하므로 Pending. 추론은 CPU 경로로 돌릴 수 있다(F5). | 추론은 CPU로 계속(느림). 학습은 `train.py`가 GPU가 없으면 CPU로 돈다는 것을 코드(`apps/train/train.py:191`)에서 확인했지만, 차트가 GPU를 요청하므로 CPU 학습은 시험하지 않았다. |
-| 물리 디스크 고장 | VM 디스크 파일, gpu-host 폴더, local-path PVC가 모두 이 PC의 디스크 위에 있다. 백업이 없다. | 모든 VM·데이터 손실. | **재구축 가능:** Git의 코드, Terraform·Ansible(`entry.sh`), Helm 차트, 이미지(`scripts/image-build.sh`로 다시 빌드, 기록은 `docs/image-builds.md`). **복구 불가:** MySQL 작업 이력, 체크포인트·모델, 업로드한 입력 파일, 레지스트리 안의 이미지(다시 빌드해야 함). |
+| 물리 디스크 고장 | VM 디스크 파일, gpu-host 폴더, local-path PVC가 모두 이 PC의 디스크 위에 있다. 백업이 없다. | 모든 VM·데이터 손실. | **재구축 가능:** Git의 코드, Terraform·Ansible(`entry.sh`), Helm 차트, 이미지(`scripts/workload/image-build.sh`로 다시 빌드, 기록은 `docs/image-builds.md`). **복구 불가:** MySQL 작업 이력, 체크포인트·모델, 업로드한 입력 파일, 레지스트리 안의 이미지(다시 빌드해야 함). |
 | gpu-host 노드 중단 | 호스트 OS 자신이 노드다. 모델·체크포인트가 이 노드의 hostPath이고 추론 워커가 이 노드에 고정이다. | 학습·추론이 모두 멈춘다. VM 노드로 옮길 수 없다(모델 파일이 없다). CPU 대체 경로도 **같은 gpu-host 안에서만** 돈다. | 노드가 돌아오면 재개(체크포인트는 디스크에 있음). |
 | worker-cpu-1 VM 중단 | MySQL·레지스트리가 `nodeSelector: platform`이고 PV도 이 노드 디스크에 묶인다(local-path). | MySQL·레지스트리 파드가 Pending으로 남는다. 새 작업 등록·이미지 받기 중단. 실행 중인 학습은 DB 기록을 보류하며 계속된다(F4). | VM이 돌아오면 데이터 그대로 복구. VM을 다시 만들면 데이터 손실. 근거는 `inspect`의 PV nodeAffinity. |
 | k3s-server VM 중단 | 컨트롤 플레인 1대. | 이미 떠 있는 파드는 계속 돌지만 스케줄링·자동 재시작·노드 장애 처리·`kubectl`이 모두 멈춘다. | VM이 돌아오면 복구. 디스크를 잃으면 클러스터 상태 손실(IaC로 새로 구축, 워크로드는 Helm으로 다시 배포). |
@@ -67,12 +67,12 @@
 | ID | 하위 명령 | 장애 | 파괴하는 것 | GPU | 측정하는 것 | 기존 시험 재사용 |
 |---|---|---|---|---|---|---|
 | F1 | `infer-kill` | 추론 파드 강제 종료 | 추론 파드 1개 | 선택 | 복구 시간, 실패 요청 수·구간 | — |
-| F2 | `train-kill` | 학습 파드 중단 → 재개 | 학습 파드 1개 | 사용 | 중단→재개 시간, 재개 체크포인트, 손실 | `scripts/train-resume-test.sh` |
-| F3 | `node-stop` | worker VM 정지 | VM 1대(`vmrun stop hard`) | — | NotReady·재배치·복구 시간, 실패 요청 | `scripts/k3s-lab.sh` 5번의 방식 |
-| F4 | `mysql-down` | MySQL 중단 | MySQL 파드(replicas 0) | 선택 | 등록 거절, 추론 지속, 데이터 보존, 복구 시간 | `scripts/job-db-test.sh`(`--with-training`) |
+| F2 | `train-kill` | 학습 파드 중단 → 재개 | 학습 파드 1개 | 사용 | 중단→재개 시간, 재개 체크포인트, 손실 | `scripts/verify/train-resume-test.sh` |
+| F3 | `node-stop` | worker VM 정지 | VM 1대(`vmrun stop hard`) | — | NotReady·재배치·복구 시간, 실패 요청 | `scripts/verify/k3s-lab.sh` 5번의 방식 |
+| F4 | `mysql-down` | MySQL 중단 | MySQL 파드(replicas 0) | 선택 | 등록 거절, 추론 지속, 데이터 보존, 복구 시간 | `scripts/verify/job-db-test.sh`(`--with-training`) |
 | F5 | `gpu-busy` | GPU 사용 불가 → CPU 대체 | GPU 점유 파드 | 사용 | Pending 사유, 대체 배포 시간, GPU 복귀 | — |
 | F6 | `registry-down` | 레지스트리 중단 | 레지스트리 파드 | — | 이미지 받기 영향, 복구 후 재시도 시간 | — |
-| F7 | `overload` | 과부하 → 429와 큐 대기 | (파괴 없음, 부하만) | — | 코드별 개수, 429 응답 시간, 큐 길이 | `scripts/infer-bench.sh` ②의 조건 |
+| F7 | `overload` | 과부하 → 429와 큐 대기 | (파괴 없음, 부하만) | — | 코드별 개수, 429 응답 시간, 큐 길이 | `scripts/verify/infer-bench.sh` ②의 조건 |
 | F8 | `bad-deploy` | 잘못된 배포(없는 이미지 태그) | 추론 릴리스 갱신 | 선택 | 서비스 유지 여부, 롤백 시간 | — |
 | — | `inspect` | 읽기 전용 점검 | 없음 | — | 2절의 근거 | — |
 
@@ -98,8 +98,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 절차 (`graceful`, 기본) | 기존 `scripts/train-resume-test.sh <번호>`를 그대로 실행한다(6 에폭, 2 에폭 뒤 파드 삭제=SIGTERM, 재시도, 같은 번호 재요청). 그다음 MySQL `job_events`에서 INTERRUPTED→재개 시각과 체크포인트를 읽는다. |
-| 절차 (`--mode force`) | `scripts/job.sh submit train <번호> --epochs 8 --epoch-sleep 6` → 에폭 2 기록 뒤 `--grace-period=0 --force`로 삭제(SIGKILL, 종료 체크포인트 없음) → 재시도 파드의 `resumed_from` 기록까지 대기 → DONE까지 |
+| 절차 (`graceful`, 기본) | 기존 `scripts/verify/train-resume-test.sh <번호>`를 그대로 실행한다(6 에폭, 2 에폭 뒤 파드 삭제=SIGTERM, 재시도, 같은 번호 재요청). 그다음 MySQL `job_events`에서 INTERRUPTED→재개 시각과 체크포인트를 읽는다. |
+| 절차 (`--mode force`) | `scripts/workload/job.sh submit train <번호> --epochs 8 --epoch-sleep 6` → 에폭 2 기록 뒤 `--grace-period=0 --force`로 삭제(SIGKILL, 종료 체크포인트 없음) → 재시도 파드의 `resumed_from` 기록까지 대기 → DONE까지 |
 | 측정 | 중단→재개 시간(DB `at` 컬럼은 밀리초). 재개 체크포인트(에폭·스텝). force는 종료 직전 DB 에폭과 재개 체크포인트 에폭의 차이. `attempts`. 최종 상태 |
 | 성공 기준 | 재시도 파드가 마지막 체크포인트에서 재개 / 최종 DONE + `model.k3sm` / graceful: 재개 체크포인트 = INTERRUPTED 체크포인트(손실 0) / force: 재개 에폭 ≥ 종료 직전 DB 에폭 |
 | 되돌리기 | `helm uninstall train-<번호>`. DB 행과 체크포인트 폴더는 증거로 남긴다(폴더는 root 소유라 sudo 없이 지울 수 없다) |
@@ -121,12 +121,12 @@
 
 | 항목 | 내용 |
 |---|---|
-| 절차 | ① `jobs`·`job_events` 행 수 기록, (`--model-job`이 있으면) 추론 배포 + 프로버 ② replicas 0, 파드가 사라질 때까지 ③ 중단 중 `scripts/job.sh submit train fault-db-<번호>`가 **실패하고 Job·Helm 릴리스가 만들어지지 않는지**, 추론 요청이 계속 200인지 ④ 기본 30초 뒤 replicas 1, 쿼리에 다시 답할 때까지(t_db) ⑤ 행 수가 그대로인지, `job.sh list`가 되는지 ⑥ (`--with-training`) `scripts/job-db-test.sh`로 학습 중 DB 중단 |
+| 절차 | ① `jobs`·`job_events` 행 수 기록, (`--model-job`이 있으면) 추론 배포 + 프로버 ② replicas 0, 파드가 사라질 때까지 ③ 중단 중 `scripts/workload/job.sh submit train fault-db-<번호>`가 **실패하고 Job·Helm 릴리스가 만들어지지 않는지**, 추론 요청이 계속 200인지 ④ 기본 30초 뒤 replicas 1, 쿼리에 다시 답할 때까지(t_db) ⑤ 행 수가 그대로인지, `job.sh list`가 되는지 ⑥ (`--with-training`) `scripts/verify/job-db-test.sh`로 학습 중 DB 중단 |
 | 측정 | DB 없음 구간, t_db, 등록 요청의 종료 코드·메시지, 추론 실패 요청 수, 행 수 전·후 |
 | 성공 기준 | 중단 중 등록이 실패하고 새 Job이 없음 / 추론 실패 0 / 복구 뒤 행 수 동일, PVC Bound, MySQL 1/1 Ready |
 | 되돌리기 | replicas 1(스크립트가 끊겨도 자동 실행) → 추론 릴리스·네임스페이스 삭제 |
 | 기존 기록 | 학습 중 DB 중단(`job-db-20261107-1258.md` 4절): 학습은 멈추지 않고 에폭 3→5 진행, 못 쓴 기록은 DB가 돌아온 뒤 채워지고 최종 DONE. 이 부분은 다시 만들지 않고 `--with-training`으로만 재현한다. |
-| 확인할 점 | `job.sh submit`은 DB 등록이 실패해도 종료 코드가 0이 아니어야 한다. 코드를 읽어 보면 `register`가 실패해도 "이미 있는 작업" 안내를 먼저 찍을 수 있다(헷갈리는 메시지). 실행해서 확인하고, 문제면 `scripts/job.sh`를 고칠 것을 보고한다(내 영역이 아니라 고치지 않는다). |
+| 확인할 점 | `job.sh submit`은 DB 등록이 실패해도 종료 코드가 0이 아니어야 한다. 코드를 읽어 보면 `register`가 실패해도 "이미 있는 작업" 안내를 먼저 찍을 수 있다(헷갈리는 메시지). 실행해서 확인하고, 문제면 `scripts/workload/job.sh`를 고칠 것을 보고한다(내 영역이 아니라 고치지 않는다). |
 
 ### F5 GPU 사용 불가 → CPU 대체 경로 (`gpu-busy`)
 
@@ -260,8 +260,8 @@ F3에서 worker-cpu-2의 Argo CD와 Gitea(`role=app` 노드에만 뜸)도 함께
 
 - 시작 전: 노드 4개 Ready, MySQL·레지스트리 정상, `k3slab-fault` 네임스페이스 없음. 아니면 시작하지 않는다.
 - 복구 단계는 **장애를 일으키기 전에 등록**하고, 스크립트가 끝나거나 실패하거나 Ctrl+C로 끊겨도 거꾸로 실행한다(VM 기동, MySQL·레지스트리 replicas 1, 릴리스·네임스페이스 삭제).
-- 끊긴 뒤 남은 것은 `scripts/fault-test.sh cleanup [--node <VM 이름>]`로 되돌린다.
-- sudo를 쓰지 않는다. VM은 `vmrun`으로 끄고 켠다. 다시 켜지 못하면 멈추고 총괄에게 알린다(`scripts/entry.sh`는 플랫폼 담당).
+- 끊긴 뒤 남은 것은 `scripts/verify/fault-test.sh cleanup [--node <VM 이름>]`로 되돌린다.
+- sudo를 쓰지 않는다. VM은 `vmrun`으로 끄고 켠다. 다시 켜지 못하면 멈추고 총괄에게 알린다(`scripts/provision/entry.sh`는 플랫폼 담당).
 - 비밀번호는 다루지 않는다. MySQL 접속은 파드 안 환경변수를 쓰고, 보고서에는 쿼리 결과만 남긴다.
 - 다른 작업자의 파드가 대상 노드에 있으면 F3은 시작하지 않는다(`--allow-other-pods`로만 진행). F4·F6은 DB·레지스트리를 쓰는 작업이 없는 시간에 한다.
 - GPU는 한 번에 한 파드만 쓴다. 다른 파드가 GPU를 쓰고 있으면 GPU 실험은 시작하지 않는다.
@@ -289,12 +289,12 @@ F3에서 worker-cpu-2의 Argo CD와 Gitea(`role=app` 노드에만 뜸)도 함께
 ## 11. 사용법
 
 ```bash
-scripts/fault-test.sh list                                        # 실험 표
-scripts/fault-test.sh infer-kill --dry-run --model-job <번호>     # 절차만 출력(아무것도 실행 안 함)
-scripts/fault-test.sh inspect                                     # 읽기 전용 점검 (클러스터 필요)
-scripts/fault-test.sh overload --model-job <번호> --yes           # 총괄 승인 뒤 실행
-scripts/fault-test.sh node-stop --node worker-cpu-2 --spread --yes
-scripts/fault-test.sh cleanup --node worker-cpu-2                 # 끊긴 실험 뒤처리
+scripts/verify/fault-test.sh list                                        # 실험 표
+scripts/verify/fault-test.sh infer-kill --dry-run --model-job <번호>     # 절차만 출력(아무것도 실행 안 함)
+scripts/verify/fault-test.sh inspect                                     # 읽기 전용 점검 (클러스터 필요)
+scripts/verify/fault-test.sh overload --model-job <번호> --yes           # 총괄 승인 뒤 실행
+scripts/verify/fault-test.sh node-stop --node worker-cpu-2 --spread --yes
+scripts/verify/fault-test.sh cleanup --node worker-cpu-2                 # 끊긴 실험 뒤처리
 ```
 
 `--model-job`에는 끝난(DONE) 학습 작업 번호를 준다. 이 PC의 `/var/lib/k3slab/checkpoints/<번호>/model.k3sm`을 서빙한다.

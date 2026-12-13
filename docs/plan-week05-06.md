@@ -33,7 +33,7 @@ Jenkins(10–12주), Argo CD(11–13주), Prometheus·Grafana(12–14주), MySQL
 
 할 일:
 
-- [x] (10/6 완료: 2m53s, VM 3대를 꺼진 상태에서 다시 켜고 Ansible `changed=0`) `scripts/entry.sh`를 실행해 9단계가 모두 통과하는지 본다. Terraform `No changes`, Ansible `changed=0`이 나와야 한다(약 2분).
+- [x] (10/6 완료: 2m53s, VM 3대를 꺼진 상태에서 다시 켜고 Ansible `changed=0`) `scripts/provision/entry.sh`를 실행해 9단계가 모두 통과하는지 본다. Terraform `No changes`, Ansible `changed=0`이 나와야 한다(약 2분).
 - [x] (10/6 완료: 3대 Ready) 노드 상태 확인:
   ```bash
   source ~/.local/share/k3s-vmware-lab/ansible-venv/bin/activate
@@ -87,7 +87,7 @@ Jenkins(10–12주), Argo CD(11–13주), Prometheus·Grafana(12–14주), MySQL
   vmrun -T ws stop ~/.local/share/k3s-vmware-lab/vms/worker-cpu-2/worker-cpu-2.vmx hard
   ```
   - 기본 설정에서는 노드가 NotReady가 된 뒤 파드가 다른 노드로 옮겨지기까지 약 5분이 걸린다. not-ready/unreachable toleration이 300초이기 때문이다.
-  - 실험이 끝나면 `scripts/entry.sh`로 원래 상태를 되돌린다. 재부팅 복구와 같은 경로다.
+  - 실험이 끝나면 `scripts/provision/entry.sh`로 원래 상태를 되돌린다. 재부팅 복구와 같은 경로다.
   - Terraform이 관리하는 VM이므로 GUI에서 삭제하거나 이름을 바꾸지 않는다.
 - [x] (10/30, `docs/labs/k3s-lab-20261030-1646.md`, PASS 11/11) 실습마다 실행한 명령, 출력, 걸린 시간을 `docs/`에 기록한다. 제안서 검증 계획의 기록 방식(명령 기록·상태·화면)을 따른다.
 
@@ -134,7 +134,7 @@ Jenkins(10–12주), Argo CD(11–13주), Prometheus·Grafana(12–14주), MySQL
 
 - [x] (`docs/progress-week08.md` "일정 재조정") 5주차 진행보고에 일정 재조정을 적는다. 3~4주차에 진행이 없었던 점, 호스트 합류가 늦어진 점, 그 영향(6주차에 K3s 실습과 레지스트리를 같이 진행)을 쓴다.
 - [x] (`docs/progress-week08.md` "제안서 대비 바뀐 점", 문구 확인 필요) 하이퍼바이저 변경 근거를 1~2줄로 정리한다. 제안서는 KVM/libvirt인데 구현은 VMware Workstation이다. 노드 중단 실험 명령이 `virsh`에서 `vmrun`으로 바뀐 것도 함께 적는다.
-- [x] (Workstation 화면에서 Remove로 정리, 직접 편집 금지와 일치) 상세 README(로컬·Notion) 시나리오 3을 정리한다. `inventory.vmls`를 직접 정리하라는 안내를 "`scripts/register-vms.sh` 또는 vmrest API로 정리"로 바꾸면, "운영할 때 꼭 지킬 것" 9번("평소에 직접 편집하지 않는다")과 어긋나지 않는다.
+- [x] (Workstation 화면에서 Remove로 정리, 직접 편집 금지와 일치) 상세 README(로컬·Notion) 시나리오 3을 정리한다. `inventory.vmls`를 직접 정리하라는 안내를 "`scripts/provision/register-vms.sh` 또는 vmrest API로 정리"로 바꾸면, "운영할 때 꼭 지킬 것" 9번("평소에 직접 편집하지 않는다")과 어긋나지 않는다.
 
 ## 순서 제안
 
@@ -156,9 +156,9 @@ Jenkins(10–12주), Argo CD(11–13주), Prometheus·Grafana(12–14주), MySQL
 
 | 일정 항목 | 상태 |
 |---|---|
-| K3s 실습 5개 (4–6주) | 준비 완료. `scripts/k3s-lab.sh`, `infra/k8s/labs/`, 상세 README(로컬·Notion) 시나리오 10. 클러스터 복구 뒤 실행 |
+| K3s 실습 5개 (4–6주) | 준비 완료. `scripts/verify/k3s-lab.sh`, `infra/k8s/labs/`, 상세 README(로컬·Notion) 시나리오 10. 클러스터 복구 뒤 실행 |
 | 레지스트리 (5–7주) | 준비 완료. `infra/k8s/registry.yaml`: worker-cpu-1, 고정 ClusterIP 10.43.0.50. 노드 `registries.yaml`은 `k3s_node` 역할에 추가 |
-| 이미지 빌드 (5–7주) | 준비 완료. `scripts/image-build.sh`: Kaniko를 gpu-host에서 실행, 태그 불변, `docs/image-builds.md`에 기록 |
+| 이미지 빌드 (5–7주) | 준비 완료. `scripts/workload/image-build.sh`: Kaniko를 gpu-host에서 실행, 태그 불변, `docs/image-builds.md`에 기록 |
 | Helm (5–7주) | **완료.** v4.3.1을 `~/.local/bin`에 설치(SHA-256 검증, preflight에서 버전 검사). `charts/k3slab-workload` 학습·추론 values 모두 `helm lint` 통과 |
 | Python 학습·체크포인트 (6–9주) | 스크립트 **완료·로컬 검증.** `apps/train/train.py`, `Dockerfile`. 클러스터 Job 실행은 복구 뒤 |
 
@@ -179,7 +179,7 @@ Jenkins(10–12주), Argo CD(11–13주), Prometheus·Grafana(12–14주), MySQL
 ```bash
 sudo vmware-modconfig --console --install-all
 sudo systemctl restart vmware.service
-cd ~/Projects/k3s-vmware-lab && scripts/entry.sh               # VM 3대 켜기 + VM에 registries.yaml
+cd ~/Projects/k3s-vmware-lab && scripts/provision/entry.sh               # VM 3대 켜기 + VM에 registries.yaml
 cd infra/ansible && source ~/.local/share/k3s-vmware-lab/ansible-venv/bin/activate
 ansible-playbook playbooks/gpu-host.yml -e host_changes_allowed=true -K   # gpu-host에 registries.yaml + taint 설정
 ```

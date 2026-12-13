@@ -4,7 +4,7 @@
 # every node's host network, which is where containerd pulls from. Nodes map the name registry.k3slab.local:5000 to
 # http://10.43.0.50:5000 in /etc/rancher/k3s/registries.yaml (Ansible role k3s_node).
 # Plain HTTP on the cluster-internal address; not exposed outside the cluster. Data lives on worker-cpu-1's disk
-# (local-path), so recreating that VM empties the registry; rebuild with scripts/image-build.sh.
+# (local-path), so recreating that VM empties the registry; rebuild with scripts/workload/image-build.sh.
 apiVersion: v1
 kind: Namespace
 metadata:

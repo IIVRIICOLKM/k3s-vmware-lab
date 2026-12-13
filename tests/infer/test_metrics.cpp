@@ -1,13 +1,13 @@
 // Unit test of the inference worker's /metrics text (apps/infer/metrics.cpp): the request latency histogram
 // k3slab_infer_request_seconds_bucket/_sum/_count and the metric names that existed before it.
-// Built and run by scripts/jenkins-stage-cpp.sh (Jenkins stage "C++"), no CUDA, no network, no test framework:
+// Built and run by scripts/cicd/jenkins-stage-cpp.sh (Jenkins stage "C++"), no CUDA, no network, no test framework:
 //   g++ -std=c++20 -Wall -Wextra -I apps/infer tests/infer/test_metrics.cpp apps/infer/metrics.cpp
 //       apps/infer/config.cpp apps/infer/util.cpp -pthread -o test_metrics && ./test_metrics   (one command line)
 //
 // [한국어 설명] metrics.cpp의 지연 히스토그램 단위 시험. 경계값(500us가 le=0.0005에 들어가는지), 누적 값이 줄지 않는지,
 //   +Inf와 _count가 같은지, 여러 스레드가 동시에 기록해도 개수가 맞는지, 예전 지표 이름이 그대로인지 본다.
 //   실패하면 실패한 검사의 줄 번호와 식을 출력하고 종료 코드 1이다. 단위 시험은 이미지 빌드 폴더(apps/infer) 밖(tests/infer)에 둔다
-//   (tests/train과 같은 이유: scripts/image-build.sh가 빌드 폴더의 하위 폴더를 거부하고, 시험 파일이 이미지 컨텍스트에 섞이지 않게).
+//   (tests/train과 같은 이유: scripts/workload/image-build.sh가 빌드 폴더의 하위 폴더를 거부하고, 시험 파일이 이미지 컨텍스트에 섞이지 않게).
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>

@@ -18,7 +18,7 @@ variable "vmws_password" {
 
 variable "golden_vm_name" {
   type        = string
-  description = "vmrest display name of the read-only golden image built by scripts/golden-build.sh."
+  description = "vmrest display name of the read-only golden image built by scripts/provision/golden-build.sh."
   default     = "k3slab-golden-rocky98-20260918-1"
 }
 
@@ -55,7 +55,7 @@ variable "power_state" {
 
 variable "power_state_overrides" {
   type        = map(string)
-  description = "Per-node power state. scripts/cluster-apply.sh sets new nodes to \"off\": provider 2.0.1 cannot create a VM that is powered on."
+  description = "Per-node power state. scripts/provision/cluster-apply.sh sets new nodes to \"off\": provider 2.0.1 cannot create a VM that is powered on."
   default     = {}
   validation {
     condition     = alltrue([for s in values(var.power_state_overrides) : contains(["on", "off"], s)])

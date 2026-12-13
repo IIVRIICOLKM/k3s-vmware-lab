@@ -1,4 +1,4 @@
-# Lab 4 (container restart): runs until /tmp/crash exists, then exits 1. scripts/k3s-lab.sh creates that file with
+# Lab 4 (container restart): runs until /tmp/crash exists, then exits 1. scripts/verify/k3s-lab.sh creates that file with
 # kubectl exec; the kubelet restarts the container in the same pod and RESTARTS goes to 1. A restarted container
 # starts from a clean filesystem, so it does not crash again.
 apiVersion: v1

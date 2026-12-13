@@ -1,6 +1,6 @@
 # 이미지 빌드 기록
 
-`scripts/image-build.sh`가 빌드마다 한 줄씩 추가한다. 실행 기록(Helm values)과 함께 보면 어떤 코드와 설정으로 돌린 결과인지 추적할 수 있다.
+`scripts/workload/image-build.sh`가 빌드마다 한 줄씩 추가한다. 실행 기록(Helm values)과 함께 보면 어떤 코드와 설정으로 돌린 결과인지 추적할 수 있다.
 
 | 시각 | 이미지 | digest | git 커밋 | 빌드 폴더 | 폴더 해시 |
 |---|---|---|---|---|---|

@@ -1,5 +1,5 @@
 output "nodes" {
-  description = "Facts for Ansible. Guest IPs are not included: the provider's ip attribute is a fixed placeholder, so scripts/render-inventory.sh asks vmrest by id."
+  description = "Facts for Ansible. Guest IPs are not included: the provider's ip attribute is a fixed placeholder, so scripts/provision/render-inventory.sh asks vmrest by id."
   value = {
     for name, vm in vmworkstation_virtual_machine.node : name => {
       id             = vm.id

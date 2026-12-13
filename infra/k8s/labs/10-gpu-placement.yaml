@@ -2,7 +2,7 @@
 #   gpu-train-a: pinned to the GPU node (nodeSelector + nvidia.com/gpu) -> runs on gpu-host and holds the only GPU.
 #   gpu-train-b: asks for a GPU without a nodeSelector -> stays Pending (Insufficient nvidia.com/gpu) while a holds it.
 #   cpu-filler:  ordinary pods with no placement rules -> never land on gpu-host because it carries the
-#                nvidia.com/gpu=present:NoSchedule taint (applied by scripts/k3s-lab.sh).
+#                nvidia.com/gpu=present:NoSchedule taint (applied by scripts/verify/k3s-lab.sh).
 # The "training" is simulated (nvidia-smi -L, then sleep) so the lab does not depend on a model image.
 apiVersion: v1
 kind: Pod

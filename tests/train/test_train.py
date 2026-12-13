@@ -2,7 +2,7 @@
 
 Run from the repository root:  python -m unittest discover -s tests/train -t tests/train -v
 The tests need torch and numpy (the training image has both) but no GPU, no database and no network. They live outside
-apps/train/ on purpose: scripts/image-build.sh refuses build folders that contain subfolders.
+apps/train/ on purpose: scripts/workload/image-build.sh refuses build folders that contain subfolders.
 
 The export test reads model.k3sm back byte by byte, because the C++ worker (apps/infer/model.cpp) trusts that format.
 The resume test stops a run after its first step, as SIGTERM would, and checks that the next run continues from the

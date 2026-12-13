@@ -70,7 +70,7 @@ variable "disk_size_mb" {
 }
 
 # The build VM uses a static address on vmnet8 so Packer never has to guess the address Anaconda is using.
-# scripts/golden-build.sh derives these values from the host's vmnet8 subnet; finalize.sh switches the image back to
+# scripts/provision/golden-build.sh derives these values from the host's vmnet8 subnet; finalize.sh switches the image back to
 # a MAC-keyed NetworkManager DHCP profile for the clones.
 variable "build_ip" {
   type        = string

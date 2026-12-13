@@ -52,7 +52,7 @@ digraph workflow {
   vmrest [label=<<B>vmrest REST API</B><BR/><FONT POINT-SIZE="14">현재 설치: 1.3.1 build 25388281<BR/>localhost:8697/api · 자격증명 필요</FONT>>, fillcolor="#FFF4D6", color="#D97706", penwidth=2.2];
   workstation [label=<<B>VMware Workstation Pro</B><BR/><FONT POINT-SIZE="14">26.0.0 build 25388281<BR/>복제 · 전원 · 네트워크 · UI 라이브러리</FONT>>, fillcolor="#E8F5E9", color="#15803D", penwidth=2.2];
 
-  uireg [label=<<B>Workstation UI 등록</B><BR/><FONT POINT-SIZE="13">scripts/register-vms.sh<BR/>누락 VMX만 멱등 등록</FONT>>, fillcolor="#FFF4D6", color="#D97706"];
+  uireg [label=<<B>Workstation UI 등록</B><BR/><FONT POINT-SIZE="13">scripts/provision/register-vms.sh<BR/>누락 VMX만 멱등 등록</FONT>>, fillcolor="#FFF4D6", color="#D97706"];
   inventory [label=<<B>Ansible inventory</B><BR/><FONT POINT-SIZE="13">Terraform 이름·ID·그룹 + vmrest 현재 IP</FONT>>, fillcolor="#F1EBFF", color="#7C3AED"];
   ansible [label=<<B>3. Ansible</B><BR/><FONT POINT-SIZE="14">SSH 준비 확인 · 역할별 구성<BR/>멱등성 검증</FONT>>, fillcolor="#EAF2FF", color="#2563EB", penwidth=2.2];
 

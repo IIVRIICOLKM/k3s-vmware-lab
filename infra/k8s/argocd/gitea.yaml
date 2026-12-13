@@ -2,10 +2,10 @@
 # the GitHub repository is public and the cluster must not hold GitHub write credentials. Gitea 28.3.0 (rootless image, SQLite), one
 # private repository k3slab/k3s-vmware-lab with the same layout as the project (charts/k3slab-workload/...). Jenkins can
 # push image-tag commits here, so the cluster never needs a GitHub write token.
-# Deployed by scripts/argocd-deploy.sh, which first creates the Secret gitea-secret (random SECRET_KEY, never in Git),
-# then creates the admin user, the repository and a read-only token for Argo CD (scripts/argocd-source.sh init).
+# Deployed by scripts/platform/argocd-deploy.sh, which first creates the Secret gitea-secret (random SECRET_KEY, never in Git),
+# then creates the admin user, the repository and a read-only token for Argo CD (scripts/cicd/argocd-source.sh init).
 # Reached in-cluster as http://gitea.k3slab-system.svc.cluster.local:3000. Not exposed outside the cluster.
-# Data lives on the node's disk (local-path PVC): it survives pod restarts, not recreating that VM; scripts/argocd-source.sh
+# Data lives on the node's disk (local-path PVC): it survives pod restarts, not recreating that VM; scripts/cicd/argocd-source.sh
 # push rebuilds the repository from the working tree.
 #
 # [한국어 설명] Argo CD가 차트를 읽어 갈 연구실 내부 Git 서버. GitHub 저장소가 공개이고, 클러스터에 GitHub 쓰기 자격증명을 두지 않기 위해 둔다.
@@ -59,7 +59,7 @@ spec:
           ports:
             - containerPort: 3000
           env:
-            # Secret gitea-secret: key secret-key (random, created by scripts/argocd-deploy.sh). Gitea needs it to encrypt
+            # Secret gitea-secret: key secret-key (random, created by scripts/platform/argocd-deploy.sh). Gitea needs it to encrypt
             # stored secrets; without it the image falls back to a built-in default.
             - name: SECRET_KEY
               valueFrom:

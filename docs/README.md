@@ -8,6 +8,20 @@
 | [`assets/script-flow-stages.svg`](assets/script-flow-stages.svg) | 그 9단계 스크립트 각각의 내부 흐름 |
 | [`assets/script-flow-ops.svg`](assets/script-flow-ops.svg) | `entry.sh`에 들어 있지 않고 필요할 때 직접 실행하는 스크립트 |
 
+## 스크립트 폴더
+
+`scripts/`는 역할별 폴더로 나뉜다(2026-12-13 정리). 공통 함수는 `scripts/lib/common.sh` 그대로다.
+
+| 폴더 | 역할 | 스크립트 |
+|---|---|---|
+| `provision/` | VM·클러스터 구축과 호스트 점검 | `entry.sh`, `vmrest-start.sh`, `fetch-rocky-iso.sh`, `preflight.sh`, `golden-build.sh`, `tf.sh`, `cluster-apply.sh`, `register-vms.sh`, `render-inventory.sh`, `vmware-modules.sh`, `provider-smoke-test.sh` |
+| `platform/` | 클러스터 공용 서비스 배포 | `mysql-deploy.sh`, `monitoring-deploy.sh`, `jenkins-deploy.sh`, `argocd-deploy.sh` |
+| `workload/` | 학습·추론 작업 실행과 이미지 빌드 | `job.sh`, `image-build.sh` |
+| `cicd/` | Jenkins 단계·실행·기록, Gitea 소스와 태그 커밋 | `jenkins-check.sh`, `jenkins-run.sh`, `jenkins-record.sh`, `jenkins-registry.sh`, `jenkins-stage-{cpp,helm,python,shell}.sh`, `argocd-source.sh`, `cicd-set-tag.sh` |
+| `verify/` | 시험·실험과 보고서 생성(결과는 `docs/labs/`) | `verify-project.sh`, `k3s-lab.sh`, `job-db-test.sh`, `train-resume-test.sh`, `infer-bench.sh`, `infer-gpu-bench.sh`, `fault-test.sh`, `scenario-test.sh`, `cicd-e2e-test.sh`, `argocd-test.sh`, `jenkins-ci-test.sh`, `monitoring-test.sh`, `capacity-report.sh` |
+
+**이전 기록을 읽을 때:** 정리 전에 쓴 실행 기록(`docs/labs/`, `docs/progress-week*.md`)은 실행한 그대로 `scripts/<이름>.sh`로 적혀 있고 고치지 않았다. 같은 이름의 스크립트를 위 표의 폴더에서 찾으면 된다(예: `scripts/fault-test.sh` → `scripts/verify/fault-test.sh`). 이름은 바꾸지 않았다.
+
 ## entry.sh 전체 흐름
 
 ![entry.sh 전체 실행 흐름](assets/script-flow-entry.svg)
@@ -79,7 +93,7 @@
 
 ## 재실행 규칙
 
-- 모든 단계는 다시 실행해도 안전하다(멱등). 실패하면 원인만 고치고 `scripts/entry.sh`를 다시 실행한다.
+- 모든 단계는 다시 실행해도 안전하다(멱등). 실패하면 원인만 고치고 `scripts/provision/entry.sh`를 다시 실행한다.
 - 실패하면 `FAILED at step N/9: <실패한 명령>`이 출력되고, 완료된 단계는 건너뛰거나 변경 없이 통과한다.
 
 ## 단독 실행 스크립트

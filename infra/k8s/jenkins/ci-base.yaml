@@ -1,6 +1,6 @@
-# Namespace "ci" and the permissions of the Jenkins agent pods (applied by scripts/jenkins-deploy.sh before the Helm release).
+# Namespace "ci" and the permissions of the Jenkins agent pods (applied by scripts/platform/jenkins-deploy.sh before the Helm release).
 # The agent pods run the pipeline (Jenkinsfile). The only thing they write to the cluster is the result ConfigMap
-# (ci-latest / ci-latest-local, written by scripts/jenkins-record.sh), so the ServiceAccount may only touch ConfigMaps in "ci".
+# (ci-latest / ci-latest-local, written by scripts/cicd/jenkins-record.sh), so the ServiceAccount may only touch ConfigMaps in "ci".
 #
 # [한국어 설명] 네임스페이스 ci와 에이전트 파드의 권한.
 #   에이전트 파드(파이프라인이 도는 곳)가 클러스터에 쓰는 것은 결과 ConfigMap 하나뿐이다.

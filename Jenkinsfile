@@ -1,22 +1,22 @@
 // Jenkinsfile - CI for k3s-vmware-lab (proposal: Jenkins build and test automation, weeks 10-12; hand-off to Argo CD, weeks 11-13).
 //
 // When the code changes, Jenkins checks the C++ inference worker, the Python training code, the shell scripts and the Helm chart.
-// Only when all checks pass it builds the images with Kaniko, the way scripts/image-build.sh does, tagged with the commit.
+// Only when all checks pass it builds the images with Kaniko, the way scripts/workload/image-build.sh does, tagged with the commit.
 // Then it writes the new tag into the GitOps values file in the same Git repository; Argo CD deploys that commit.
-// Every stage runs in a Kubernetes agent pod (namespace ci); the commands live in scripts/jenkins-stage-*.sh so that the
-// same checks run by hand: scripts/jenkins-check.sh.
+// Every stage runs in a Kubernetes agent pod (namespace ci); the commands live in scripts/cicd/jenkins-stage-*.sh so that the
+// same checks run by hand: scripts/cicd/jenkins-check.sh.
 //
 // [한국어 설명] 코드가 바뀌면 Jenkins가 아래 순서로 돈다. 단계마다 Kubernetes 에이전트 파드에서 실행된다.
 //   검사 (파드 1개: jnlp + gcc + torch 컨테이너. 앞 단계가 실패하면 뒤 단계는 건너뛴다)
-//     소스    클러스터 안 Gitea(k3slab/k3s-vmware-lab)의 main 체크아웃. 시험용으로는 작업 폴더를 ConfigMap으로 받는다 (SOURCE_ID 파라미터, scripts/jenkins-run.sh)
-//     C++     apps/infer를 make CUDA=0으로 빌드하고 단위 시험(지연 히스토그램)과 실행 검사  → scripts/jenkins-stage-cpp.sh
-//     Python  py_compile과 tests/train 단위 시험                         → scripts/jenkins-stage-python.sh
-//     쉘      bash -n과 ShellCheck(v0.11.0 고정)                        → scripts/jenkins-stage-shell.sh
-//     Helm    helm lint와 helm template (학습 Job, 추론 Deployment)     → scripts/jenkins-stage-helm.sh
+//     소스    클러스터 안 Gitea(k3slab/k3s-vmware-lab)의 main 체크아웃. 시험용으로는 작업 폴더를 ConfigMap으로 받는다 (SOURCE_ID 파라미터, scripts/cicd/jenkins-run.sh)
+//     C++     apps/infer를 make CUDA=0으로 빌드하고 단위 시험(지연 히스토그램)과 실행 검사  → scripts/cicd/jenkins-stage-cpp.sh
+//     Python  py_compile과 tests/train 단위 시험                         → scripts/cicd/jenkins-stage-python.sh
+//     쉘      bash -n과 ShellCheck(v0.11.0 고정)                        → scripts/cicd/jenkins-stage-shell.sh
+//     Helm    helm lint와 helm template (학습 Job, 추론 Deployment)     → scripts/cicd/jenkins-stage-helm.sh
 //   이미지 (검사가 모두 통과했을 때만. 이미지마다 파드 1개를 차례로: kaniko가 gpu-host에서 빌드. Kaniko는 컨테이너 하나로 이미지 하나만 만든다)
 //     infer-worker, train-worker를 registry.k3slab.local:5000/<이름>:<태그>로 빌드해 push하고 digest를 확인한다.
 //     태그는 덮어쓰지 않는다: git 소스는 git-<커밋 7자리>, ConfigMap 소스는 src-<소스 해시 12자리>.
-//     이미 있는 태그는 다시 빌드하지 않고 그 digest를 쓴다 (scripts/image-build.sh의 "태그는 불변" 규칙과 같다).
+//     이미 있는 태그는 다시 빌드하지 않고 그 digest를 쓴다 (scripts/workload/image-build.sh의 "태그는 불변" 규칙과 같다).
 //   결과 기록: ci-result.json(빌드 산출물)과 ConfigMap ci-latest(git) / ci-latest-local(ConfigMap 소스)에 태그·커밋·digest를 남긴다.
 //   배포 값 (git 소스이고 이미지가 모두 만들어졌을 때만. 시험용 src- 태그는 배포하지 않는다)
 //     같은 Gitea 저장소의 charts/k3slab-workload/values-infer-argocd.yaml image.tag를 새 태그로 커밋한다 → Argo CD가 30초 안팎에 보고 배포한다.
@@ -78,7 +78,7 @@ def jnlpContainer(String sourceId) {
 //           appArmorProfile Unconfined는 이 컨테이너 하나에만 준다 (파드 전체나 jnlp에는 주지 않는다).
 //           이유: gpu-host의 containerd 기본 AppArmor 프로파일(cri-containerd.apparmor.d//&unconfined)이 컨테이너 안에서 자식
 //           프로세스에 신호(TERM, KILL, USR1)를 보내는 것을 막는다 (kill -0만 됨, root와 CAP_KILL이 있어도 EPERM).
-//           C++ 단계가 워커를 띄우고 SIGTERM으로 끝내 보는 시험(scripts/jenkins-stage-cpp.sh)에 신호가 필요하다.
+//           C++ 단계가 워커를 띄우고 SIGTERM으로 끝내 보는 시험(scripts/cicd/jenkins-stage-cpp.sh)에 신호가 필요하다.
 //           포기하는 것: 이 컨테이너의 AppArmor 한 겹. 나머지(seccomp, 권한 상승 금지, privileged 금지)는 그대로다.
 //           자세히: infra/k8s/jenkins/README.md "gpu-host의 AppArmor"
 //   torch : 학습 이미지의 베이스와 같은 PyTorch 이미지 → 운영과 같은 Python·torch·numpy로 시험한다
@@ -120,7 +120,7 @@ spec:''' + agentCommon() + volume + '''
 '''
 }
 
-// buildPod : 이미지 단계 파드. scripts/image-build.sh의 Kaniko Job과 같은 설정이다 (같은 Kaniko v1.28.6, 요청 CPU 1 / 메모리 2Gi).
+// buildPod : 이미지 단계 파드. scripts/workload/image-build.sh의 Kaniko Job과 같은 설정이다 (같은 Kaniko v1.28.6, 요청 CPU 1 / 메모리 2Gi).
 //   이미지마다 이 파드를 새로 만든다 (Kaniko는 빌드 하나가 끝나면 컨테이너의 파일시스템을 지우므로 컨테이너 하나로 이미지 하나만 만든다).
 //   kaniko : -debug 이미지는 같은 v1.28.6에 busybox 셸이 들어 있어 Jenkins가 명령을 넣을 수 있다 (일반 이미지는 셸이 없다)
 //   tools  : 레지스트리 조회와 결과 기록(curl, bash)용. 검사 파드와 같은 gcc 이미지라 노드에 이미 있다.
@@ -157,7 +157,7 @@ spec:''' + agentCommon() + '''
 '''
 }
 
-// deployPod : 배포 값 단계 파드. jnlp 컨테이너 하나뿐이다 (git, bash, sed만 쓴다: scripts/cicd-set-tag.sh).
+// deployPod : 배포 값 단계 파드. jnlp 컨테이너 하나뿐이다 (git, bash, sed만 쓴다: scripts/cicd/cicd-set-tag.sh).
 //   요청 CPU 50m / 메모리 128Mi. 앞 단계 파드는 이미 끝났으므로 에이전트 파드는 여전히 한 번에 하나다.
 def deployPod() {
   return '''
@@ -187,8 +187,8 @@ pipeline {
   }
 
   parameters {
-    // 비우면 Gitea(main)에서 받는다. 값이 있으면 scripts/jenkins-run.sh가 만든 ConfigMap ci-source-<값>의 작업 폴더를 쓴다.
-    string(name: 'SOURCE_ID', defaultValue: '', description: 'Empty: check out from git. 12 hex chars: use the working-tree snapshot in ConfigMap ci-source-<id> (scripts/jenkins-run.sh)')
+    // 비우면 Gitea(main)에서 받는다. 값이 있으면 scripts/cicd/jenkins-run.sh가 만든 ConfigMap ci-source-<값>의 작업 폴더를 쓴다.
+    string(name: 'SOURCE_ID', defaultValue: '', description: 'Empty: check out from git. 12 hex chars: use the working-tree snapshot in ConfigMap ci-source-<id> (scripts/cicd/jenkins-run.sh)')
     booleanParam(name: 'BUILD_IMAGES', defaultValue: true, description: 'Build and push the images when every check passes')
     string(name: 'IMAGES', defaultValue: 'infer-worker,train-worker', description: 'Images to build, comma separated (infer-worker, train-worker)')
     booleanParam(name: 'FORCE_BUILD', defaultValue: false, description: 'Build even when the HEAD commit is a CI bot commit, has [skip ci], or changes only the GitOps values file')
@@ -258,7 +258,7 @@ pipeline {
           when { expression { return env.CI_SKIP != 'true' } }
           steps {
             timeout(time: 15, unit: 'MINUTES') {
-              container('gcc') { sh 'bash scripts/jenkins-stage-cpp.sh' }
+              container('gcc') { sh 'bash scripts/cicd/jenkins-stage-cpp.sh' }
             }
           }
         }
@@ -266,7 +266,7 @@ pipeline {
           when { expression { return env.CI_SKIP != 'true' } }
           steps {
             timeout(time: 15, unit: 'MINUTES') {
-              container('torch') { sh 'bash scripts/jenkins-stage-python.sh' }
+              container('torch') { sh 'bash scripts/cicd/jenkins-stage-python.sh' }
             }
           }
         }
@@ -274,7 +274,7 @@ pipeline {
           when { expression { return env.CI_SKIP != 'true' } }
           steps {
             timeout(time: 5, unit: 'MINUTES') {
-              container('gcc') { sh 'bash scripts/jenkins-stage-shell.sh' }
+              container('gcc') { sh 'bash scripts/cicd/jenkins-stage-shell.sh' }
             }
           }
         }
@@ -282,7 +282,7 @@ pipeline {
           when { expression { return env.CI_SKIP != 'true' } }
           steps {
             timeout(time: 5, unit: 'MINUTES') {
-              container('gcc') { sh 'bash scripts/jenkins-stage-helm.sh "$IMAGE_TAG"' }
+              container('gcc') { sh 'bash scripts/cicd/jenkins-stage-helm.sh "$IMAGE_TAG"' }
             }
           }
         }
@@ -290,7 +290,7 @@ pipeline {
       // 검사가 모두 통과했을 때만 이미지 빌드 폴더를 보관해 다음 단계(다른 파드)로 넘긴다
       post {
         success {
-          stash name: 'src', includes: 'apps/infer/**,apps/train/**,scripts/jenkins-registry.sh,scripts/jenkins-record.sh,scripts/cicd-set-tag.sh'
+          stash name: 'src', includes: 'apps/infer/**,apps/train/**,scripts/cicd/jenkins-registry.sh,scripts/cicd/jenkins-record.sh,scripts/cicd/cicd-set-tag.sh'
         }
       }
     }
@@ -298,7 +298,7 @@ pipeline {
     // ===== 이미지: 검사 단계가 모두 성공했을 때만 실행된다 (실패하면 Jenkins가 이 단계를 건너뛴다) =====
     //   Kaniko는 빌드가 끝나면 자기 컨테이너의 파일시스템을 지우고 베이스 이미지로 바꾼다. 그래서 같은 컨테이너에서
     //   두 번째 명령(두 번째 이미지)을 실행할 수 없다 (첫 시험에서 "Process exited immediately after creation").
-    //   scripts/image-build.sh가 이미지마다 Job을 따로 쓰는 것과 같은 이유로, 여기서도 이미지마다 파드를 새로 만들어 차례로 쓴다.
+    //   scripts/workload/image-build.sh가 이미지마다 Job을 따로 쓰는 것과 같은 이유로, 여기서도 이미지마다 파드를 새로 만들어 차례로 쓴다.
     //   파드는 항상 하나만 떠 있다 (자원 승인안 그대로). 결과 기록은 마지막 이미지의 파드에서 한다.
     stage('이미지') {
       // 이 단계는 에이전트를 직접 두지 않는다 (아래에서 이미지마다 podTemplate/node로 파드를 만든다)
@@ -330,13 +330,13 @@ pipeline {
                 // 태그는 덮어쓰지 않는다: 레지스트리에 이미 있으면 다시 빌드하지 않고 그 digest를 쓴다
                 def existing = ''
                 container('tools') {
-                  existing = sh(returnStdout: true, script: "bash scripts/jenkins-registry.sh digest ${name} ${tag}").trim()
+                  existing = sh(returnStdout: true, script: "bash scripts/cicd/jenkins-registry.sh digest ${name} ${tag}").trim()
                 }
                 if (existing) {
                   echo "${name}:${tag} already exists (${existing}); not building it again"
                   digests[name] = existing
                 } else {
-                  // scripts/image-build.sh와 같은 Kaniko 옵션: 내부 레지스트리는 HTTP라 --insecure, digest는 파일로,
+                  // scripts/workload/image-build.sh와 같은 Kaniko 옵션: 내부 레지스트리는 HTTP라 --insecure, digest는 파일로,
                   // 빌드 폴더는 ConfigMap이 아니라 작업 폴더를 그대로 쓴다 (하위 폴더·크기 제한이 없다)
                   container(name: 'kaniko', shell: '/busybox/sh') {
                     sh """
@@ -353,7 +353,7 @@ pipeline {
                   // push됐는지 레지스트리에 다시 물어서 확인한다 (Kaniko가 알려 준 digest와 같아야 한다)
                   def listed = ''
                   container('tools') {
-                    listed = sh(returnStdout: true, script: "bash scripts/jenkins-registry.sh digest ${name} ${tag}").trim()
+                    listed = sh(returnStdout: true, script: "bash scripts/cicd/jenkins-registry.sh digest ${name} ${tag}").trim()
                   }
                   if (listed != built) { error("registry reports '${listed}' for ${name}:${tag}, Kaniko built '${built}'") }
                   digests[name] = built
@@ -367,7 +367,7 @@ pipeline {
                   def configmap = env.CI_SOURCE == 'git' ? 'ci-latest' : 'ci-latest-local'
                   env.INFER_DIGEST = digests['infer-worker'] ?: ''   // 배포 값 단계가 커밋 메시지에 적는다 (infer-worker를 만들지 않았으면 비어 있다)
                   container('tools') {
-                    sh "bash scripts/jenkins-record.sh --tag ${tag} --commit ${env.CI_COMMIT} --source ${env.CI_SOURCE} --build ${env.BUILD_NUMBER} --build-url ${env.BUILD_URL} --out ci-result.json --configmap ${configmap}${imageArgs}"
+                    sh "bash scripts/cicd/jenkins-record.sh --tag ${tag} --commit ${env.CI_COMMIT} --source ${env.CI_SOURCE} --build ${env.BUILD_NUMBER} --build-url ${env.BUILD_URL} --out ci-result.json --configmap ${configmap}${imageArgs}"
                   }
                   archiveArtifacts artifacts: 'ci-result.json', fingerprint: true
                 }
@@ -405,7 +405,7 @@ pipeline {
           // 종료 코드 3 = 그 사이 main에 새 커밋이 올라와 태그 커밋을 만들지 않았다 (새 커밋이 자기 빌드를 받는다). 빌드는 UNSTABLE로 표시한다.
           script {
             def rc = sh(returnStatus: true, script: '''
-              bash scripts/cicd-set-tag.sh --repo "$CI_REPO_URL" --tag "$IMAGE_TAG" --commit "$CI_COMMIT" \
+              bash scripts/cicd/cicd-set-tag.sh --repo "$CI_REPO_URL" --tag "$IMAGE_TAG" --commit "$CI_COMMIT" \
                 --digest "$INFER_DIGEST" --build "$BUILD_NUMBER" --build-url "$BUILD_URL"
             ''')
             if (rc == 3) { unstable('main moved during the build: no tag commit; the newer commit is built on its own') }
