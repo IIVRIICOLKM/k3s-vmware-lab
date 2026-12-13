@@ -101,6 +101,7 @@ submit_train() {
     [[ "$dataset" == npz:/data/* && "${dataset#npz:/data/}" =~ $FILE_RE ]] ||
       die "--dataset must be synthetic or npz:/data/<file>.npz (upload the file first)"
   fi
+  gpu_vram_guard "training Job train-$id"
   if [[ "$(register "$id" train "$version")" != 1 ]]; then
     show_existing "$id"
     return 0
@@ -137,6 +138,7 @@ submit_infer() {
   [[ "$(jq -r '.status // empty' <<<"$model")" == DONE ]] || die "training job $model_job is not DONE"
   local version
   version=$(jq -r .model_version <<<"$model")
+  [[ "$device" == cpu ]] || gpu_vram_guard "inference infer-$id on the GPU"
   if [[ "$(register "$id" infer "$version")" != 1 ]]; then
     show_existing "$id"
     return 0
@@ -177,6 +179,7 @@ retry_job() {
   local values
   values=$(mktemp)
   h get values "train-$id" -o yaml >"$values" || die "no Helm release train-$id to retry"
+  gpu_vram_guard "retry of train-$id"
   h uninstall "train-$id" --wait >/dev/null
   set_status "$id" PENDING
   h install "train-$id" "$CHART" -f "$CHART/values-train.yaml" -f "$values" >/dev/null

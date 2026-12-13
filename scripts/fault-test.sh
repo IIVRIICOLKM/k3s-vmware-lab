@@ -773,7 +773,7 @@ run_infer_kill() {
   if ((GPU > 0)); then dev=cuda; fi
   [[ "$mode" == force || "$mode" == graceful ]] || die "--mode must be force or graceful for infer-kill"
   need_model
-  if ((GPU > 0)); then gpu_free || die "GPU is in use by: $(gpu_pods | tr '\n' ' ')"; fi
+  if ((GPU > 0)); then gpu_free || die "GPU is in use by: $(gpu_pods | tr '\n' ' ')"; gpu_vram_guard "fault experiment on the GPU"; fi
   confirm "F1 infer-kill: $FAULT_NS 네임스페이스에 추론 파드($dev)를 띄우고 $mode 방식으로 지웁니다(GPU $GPU)."
   begin_report "F1 추론 파드 강제 종료 시험"
   md "- 대상: 릴리스 \`$INFER_RELEASE\`(네임스페이스 \`$FAULT_NS\`), 모델 작업 \`$MODEL_JOB\`, 이미지 \`infer-worker:$TAG\`, 장치 \`$dev\`(GPU $GPU), 종료 방식 \`$mode\`"
@@ -875,6 +875,7 @@ run_train_kill() {
   JOB_ID=$id
   [[ "$id" =~ $ID_RE ]] || die "job id '$id' is not valid"
   gpu_free || die "GPU is in use by: $(gpu_pods | tr '\n' ' ')"
+  gpu_vram_guard "fault experiment on the GPU"
   mysql_answers || die "MySQL does not answer: training status needs the job database (scripts/job.sh list)"
   confirm "F2 train-kill($mode): 학습 Job($id)을 GPU로 실행하고 파드를 일부러 지웁니다."
   begin_report "F2 학습 파드 중단 → 체크포인트 재개 ($mode)"
@@ -1301,6 +1302,7 @@ run_gpu_busy() {
   local t0 t1 t2 sumr log_file pending=0 cpu_ok=0 gpu_back=0 ans pend_msg
   need_model
   gpu_free || die "GPU is in use by: $(gpu_pods | tr '\n' ' ')"
+  gpu_vram_guard "fault experiment on the GPU"
   confirm "F5 gpu-busy: GPU를 점유하는 파드를 띄우고 추론 파드를 GPU 있음/없음으로 번갈아 배포합니다(GPU 사용)."
   begin_report "F5 GPU 사용 불가 → CPU 대체 경로 시험"
   md "- 릴리스 \`$INFER_RELEASE\`, 모델 작업 \`$MODEL_JOB\`, 이미지 \`infer-worker:$TAG\`. GPU 점유 파드 \`fault-gpu-hold\`가 GPU 1개를 쥐고 있는 상황을 만든다."
@@ -1689,7 +1691,7 @@ run_bad_deploy() {
   local dev=cpu rev0 t0 t1 t2 detect=0 served=0 rolled=0 sumr log_file
   if ((GPU > 0)); then dev=cuda; fi
   need_model
-  if ((GPU > 0)); then gpu_free || die "GPU is in use by: $(gpu_pods | tr '\n' ' ')"; fi
+  if ((GPU > 0)); then gpu_free || die "GPU is in use by: $(gpu_pods | tr '\n' ' ')"; gpu_vram_guard "fault experiment on the GPU"; fi
   confirm "F8 bad-deploy: 동작 중인 추론 릴리스를 없는 이미지 태그로 갱신한 뒤 롤백합니다(장치 $dev)."
   begin_report "F8 잘못된 배포 시험 (없는 이미지 태그, 장치 $dev)"
   md "- 릴리스 \`$INFER_RELEASE\`: 정상 태그 \`$TAG\` → 없는 태그 \`$MISSING_TAG\` → helm rollback. 장치 \`$dev\`(GPU $GPU)"

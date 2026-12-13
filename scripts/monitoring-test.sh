@@ -278,6 +278,7 @@ check "다른 테이블(mysql.user) 조회 거부" bash -c '! "$@"' _ ro_sql "SE
 deploy_infer() {
   local gpu=0 device=cpu i
   ((WITH_GPU)) && [[ "${2:-}" != cpu ]] && { gpu=1; device=cuda; }
+  ((gpu == 0)) || gpu_vram_guard "monitoring load on the GPU"
   h upgrade --install "$REL" "$CHART" -f "$CHART/values-infer.yaml" \
     --set infer.modelJobId="$MODEL_JOB" --set image.tag="$TAG" --set gpu="$gpu" --set-string infer.device="$device" \
     --set infer.queueSize="$1" --set infer.maxBatch=8 --set infer.threads=2 --set infer.workMs=0 \

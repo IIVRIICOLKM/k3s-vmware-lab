@@ -81,6 +81,7 @@ wait_for() {
 }
 # install : 학습 Job을 Helm으로 실행 (에폭 6, 에폭 사이 3초 대기 → 중간에 끊을 시간을 둔다)
 install() {
+  gpu_vram_guard "training Job $RELEASE"
   h upgrade --install "$RELEASE" "$CHART" -f "$VALUES" --set train.jobId="$JOB_ID" --set image.tag="$TAG" \
     --set train.epochs=6 --set train.epochSleep=3 >/dev/null
 }

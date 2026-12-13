@@ -106,6 +106,7 @@ cmd_app() {
   k wait --for=condition=established crd/applications.argoproj.io crd/appprojects.argoproj.io --timeout=60s >/dev/null ||
     die "Argo CD CRDs are missing (run scripts/argocd-deploy.sh up first)"
   # 이미 같은 이름의 Application이 있으면 apply가 그 설정으로 되돌린다(자동 동기화를 꺼 둔 경우도 다시 켠다)
+  gpu_vram_guard "Argo CD Application $APP_NAME (starts a GPU inference pod)"
   k apply -f "$ARGO_DIR/application-infer.yaml" >/dev/null
   log "applied AppProject k3slab and Application $APP_NAME (auto-sync + self-heal); Argo CD now deploys it to $APP_NS"
 }

@@ -48,6 +48,7 @@ md() { printf '%s\n' "$@" >>"$REPORT"; }
 deploy() {
   local model=$1 device=$2 gpu=1 version
   [[ "$device" == cpu ]] && gpu=0
+  ((gpu == 0)) || gpu_vram_guard "infer-gpu-bench worker on the GPU"
   # 모델 버전은 학습 릴리스(train-<번호>)의 Helm 값에서 가져온다 (응답·메트릭의 model_version이 실제 모델과 맞게)
   version=$(h get values "train-$model" -o json 2>/dev/null | jq -r '.model.version // "unknown"')
   [[ "$version" =~ ^[A-Za-z0-9._-]+$ ]] || version=unknown

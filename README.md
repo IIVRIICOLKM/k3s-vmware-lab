@@ -165,6 +165,7 @@ scripts/jenkins-deploy.sh           # Jenkins (ci 네임스페이스, 첫 시작
 - 각 시험은 `scripts/monitoring-test.sh`, `scripts/jenkins-ci-test.sh`, `scripts/argocd-test.sh`, 전체 흐름은 `scripts/cicd-e2e-test.sh`이고 결과는 `docs/labs/`에 남습니다.
 - Jenkins는 GitHub가 아니라 클러스터 안 Gitea(`k3slab/k3s-vmware-lab`의 `main`)를 1분마다 확인합니다. Gitea에 코드를 올리는 순서는 `infra/k8s/jenkins/README.md`의 "코드 변경에서 배포까지"에 있습니다.
 - 장애 실험은 `scripts/fault-test.sh list`로 목록을 보고, 실험마다 `--dry-run`으로 절차를 먼저 확인합니다.
+- GPU를 쓰는 스크립트(`job.sh`, `fault-test.sh --gpu 1`, `infer-bench.sh`, `argocd-deploy.sh app` 등)는 파드를 띄우기 전에 gpu-host의 남은 VRAM을 확인합니다. 데스크톱 프로그램이 VRAM을 쥐고 있어 남은 양이 `K3SLAB_GPU_MIN_FREE_MIB`(기본 4096 MiB)보다 적으면 무엇이 쥐고 있는지 보여 주고 시작하지 않습니다.
 
 ## 프로젝트 구조
 

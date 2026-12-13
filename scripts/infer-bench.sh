@@ -48,6 +48,7 @@ old_pods_gone() {
 #   그다음 예전 파드가 완전히 사라질 때까지 기다리고 5초 더 쉰다: 모든 노드의 kube-proxy가 Service 목록에서
 #   예전 파드를 뺄 시간이다(이걸 안 하면 일부 연결이 이미 종료된 파드로 가서 멈춘다, 2026-10-30 실제 발생)
 deploy() {
+  gpu_vram_guard "infer-bench worker on the GPU"
   h upgrade --install "$RELEASE" "$CHART" -f "$CHART/values-infer.yaml" \
     --set infer.modelJobId="$MODEL_JOB" --set image.tag="$TAG" \
     --set infer.queueSize="$1" --set infer.maxBatch="$2" --set infer.threads="$3" --set infer.workMs="$4" \
