@@ -8,7 +8,7 @@
 
 ## 실행 (콘솔)
 
-조건: VM 3대가 켜져 있고 `scripts/entry.sh`가 통과한 상태여야 한다.
+조건: VM 3대가 켜져 있고 `scripts/provision/entry.sh`가 통과한 상태여야 한다.
 
 ```bash
 cd ~/Projects/k3s-vmware-lab

@@ -127,7 +127,7 @@ install -d -m 0700 ~/.local/state/k3s-vmware-lab/terraform ~/.config/k3s-vmware-
 ### 2. 클러스터 구성
 
 ```bash
-scripts/entry.sh
+scripts/provision/entry.sh
 ```
 
 ### 3. GPU 노드 합류 (호스트 콘솔)
@@ -140,31 +140,31 @@ cd infra/ansible && ansible-playbook playbooks/gpu-host.yml -e host_changes_allo
 
 ```bash
 # 작업 상태 DB (처음 한 번)
-scripts/mysql-deploy.sh
+scripts/platform/mysql-deploy.sh
 
 # 학습 → 상태 확인 → 결과로 추론 워커 띄우기
-scripts/job.sh submit train exp-001 --epochs 10
-scripts/job.sh status exp-001
-scripts/job.sh submit infer exp-001-svc --model-job exp-001
+scripts/workload/job.sh submit train exp-001 --epochs 10
+scripts/workload/job.sh status exp-001
+scripts/workload/job.sh submit infer exp-001-svc --model-job exp-001
 ```
 
 - 작업은 `charts/k3slab-workload`의 학습·추론 템플릿으로 실행되고, 상태는 MySQL에 기록됩니다.
 - 이미 등록된 작업 번호로 다시 요청하면 새로 실행하지 않고 기존 상태를 돌려줍니다.
-- 입력 파일은 `scripts/job.sh upload <파일.npz>`로 등록한 뒤 `--dataset npz:/data/<파일.npz>`로 지정합니다.
+- 입력 파일은 `scripts/workload/job.sh upload <파일.npz>`로 등록한 뒤 `--dataset npz:/data/<파일.npz>`로 지정합니다.
 
 ### 5. CI/CD와 모니터링
 
 ```bash
-scripts/monitoring-deploy.sh        # Prometheus, Grafana, 지표 수집기
-scripts/argocd-deploy.sh up         # Gitea와 Argo CD (추론 Application은 `app`으로 따로 적용, GPU 1장)
-scripts/argocd-source.sh ci-init    # Jenkins가 쓰는 Gitea 계정과 토큰 Secret (Jenkins보다 먼저)
-scripts/jenkins-deploy.sh           # Jenkins (ci 네임스페이스, 첫 시작은 플러그인 때문에 약 10분)
+scripts/platform/monitoring-deploy.sh        # Prometheus, Grafana, 지표 수집기
+scripts/platform/argocd-deploy.sh up         # Gitea와 Argo CD (추론 Application은 `app`으로 따로 적용, GPU 1장)
+scripts/cicd/argocd-source.sh ci-init    # Jenkins가 쓰는 Gitea 계정과 토큰 Secret (Jenkins보다 먼저)
+scripts/platform/jenkins-deploy.sh           # Jenkins (ci 네임스페이스, 첫 시작은 플러그인 때문에 약 10분)
 ```
 
 - 화면은 클러스터 밖으로 열지 않고 `kubectl port-forward`로 봅니다. 방법과 계정은 `infra/k8s/{monitoring,jenkins,argocd}/README.md`에 있습니다.
-- 각 시험은 `scripts/monitoring-test.sh`, `scripts/jenkins-ci-test.sh`, `scripts/argocd-test.sh`, 전체 흐름은 `scripts/cicd-e2e-test.sh`이고 결과는 `docs/labs/`에 남습니다.
+- 각 시험은 `scripts/verify/monitoring-test.sh`, `scripts/verify/jenkins-ci-test.sh`, `scripts/verify/argocd-test.sh`, 전체 흐름은 `scripts/verify/cicd-e2e-test.sh`이고 결과는 `docs/labs/`에 남습니다.
 - Jenkins는 GitHub가 아니라 클러스터 안 Gitea(`k3slab/k3s-vmware-lab`의 `main`)를 1분마다 확인합니다. Gitea에 코드를 올리는 순서는 `infra/k8s/jenkins/README.md`의 "코드 변경에서 배포까지"에 있습니다.
-- 장애 실험은 `scripts/fault-test.sh list`로 목록을 보고, 실험마다 `--dry-run`으로 절차를 먼저 확인합니다.
+- 장애 실험은 `scripts/verify/fault-test.sh list`로 목록을 보고, 실험마다 `--dry-run`으로 절차를 먼저 확인합니다.
 - GPU를 쓰는 스크립트(`job.sh`, `fault-test.sh --gpu 1`, `infer-bench.sh`, `argocd-deploy.sh app` 등)는 파드를 띄우기 전에 gpu-host의 남은 VRAM을 확인합니다. 데스크톱 프로그램이 VRAM을 쥐고 있어 남은 양이 `K3SLAB_GPU_MIN_FREE_MIB`(기본 4096 MiB)보다 적으면 무엇이 쥐고 있는지 보여 주고 시작하지 않습니다.
 
 ## 프로젝트 구조
@@ -181,9 +181,13 @@ k3s-vmware-lab/
 │   ├── terraform/          # 가상머신
 │   ├── ansible/            # 노드 구성
 │   └── k8s/                # 클러스터 공용 매니페스트 (jenkins/, argocd/, monitoring/ 포함)
-├── scripts/                # 프로비저닝·빌드·배포·검증
-│   ├── entry.sh
-│   └── lib/
+├── scripts/
+│   ├── provision/          # VM·클러스터 구축 (entry.sh부터 Ansible까지, 호스트 점검)
+│   ├── platform/           # 공용 서비스 배포 (MySQL, 모니터링, Jenkins, Argo CD)
+│   ├── workload/           # 작업 실행 입구 job.sh, 이미지 빌드
+│   ├── cicd/               # Jenkins 단계·실행, Gitea 소스·태그 커밋
+│   ├── verify/             # 시험·실험·보고서 (docs/labs/에 결과)
+│   └── lib/                # 공통 함수와 고정 버전
 ├── tests/                  # 단위 시험 (Jenkins 검사 단계가 실행)
 ├── docs/                   # 설계 문서, 실행 기록
 └── Jenkinsfile             # CI 파이프라인

@@ -26,7 +26,7 @@ text { font-family: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD 
 <rect width="2010" height="1180" rx="22" fill="url(#bg)"/>
 <circle cx="1246" cy="590" r="708" fill="url(#glow)"/>
 <text x="50" y="68" style="fill:#f2f5ff;font-size:38px;font-weight:800">entry.sh 전체 실행 흐름</text>
-<text x="50" y="104" style="fill:#9fb0d8;font-size:17px">scripts/entry.sh 한 번으로 실습 환경을 구축·복구합니다. 모든 단계가 멱등이라 실패하면 원인만 고치고 같은 명령을 다시 실행합니다.</text>
+<text x="50" y="104" style="fill:#9fb0d8;font-size:17px">scripts/provision/entry.sh 한 번으로 실습 환경을 구축·복구합니다. 모든 단계가 멱등이라 실패하면 원인만 고치고 같은 명령을 다시 실행합니다.</text>
 <text x="50" y="130" class="pt" fill="#c9d4f5">실행 전 준비 (스크립트 앞부분)</text>
 <g filter="url(#shadow)"><rect x="50" y="150" width="330" height="130" rx="16" fill="#151b30" stroke="#8a97bd" stroke-width="2"/></g>
 <circle cx="80" cy="182" r="15" fill="#8a97bd"/><text x="80" y="188" text-anchor="middle" style="fill:#0b1020;font-size:16px;font-weight:800">a</text>
@@ -145,7 +145,7 @@ text { font-family: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD 
 <g filter="url(#shadow)"><rect x="50" y="910" width="725" height="200" rx="16" fill="#2e1820" fill-opacity=".85" stroke="#ff6b5e" stroke-width="1.8"/></g>
 <text x="74" y="948" class="pt">어느 단계에서든 실패하면 (ERR trap)</text>
 <text x="74" y="984" class="pl" style="font-size:15.5px">FAILED at step N/9: &lt;실패한 명령&gt; 출력 후 즉시 중단</text>
-<text x="74" y="1013" class="pl" style="font-size:15.5px">원인을 고치고 scripts/entry.sh 를 다시 실행</text>
+<text x="74" y="1013" class="pl" style="font-size:15.5px">원인을 고치고 scripts/provision/entry.sh 를 다시 실행</text>
 <text x="74" y="1042" class="pl" style="font-size:15.5px">완료된 단계는 건너뛰거나 변경 없이 통과 (멱등)</text>
 <text x="74" y="1071" class="pl" style="font-size:15.5px">예) 이미지 폴더가 있으면 4단계 skip, Terraform은 No changes</text>
 <g filter="url(#shadow)"><rect x="880" y="910" width="850" height="200" rx="16" fill="#151b30" fill-opacity=".85" stroke="#8a97bd" stroke-width="1.8"/></g>

@@ -8,7 +8,7 @@ A new dataset only has to provide `input_dim`, `num_classes` and `batch(gen, siz
 
     --dataset synthetic              seeded Gaussian blobs (default; no files, no network)
     --dataset npz:/data/<file>.npz   arrays x (float32, [N, D]) and y (int64, [N]); optional num_classes
-                                     (/data is gpu-host /var/lib/k3slab/datasets, filled by `scripts/job.sh upload`)
+                                     (/data is gpu-host /var/lib/k3slab/datasets, filled by `scripts/workload/job.sh upload`)
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ class NpzDataset:
 
         p = Path(path)
         if not p.is_file():
-            raise FileNotFoundError(f"dataset file {p} not found (upload it with scripts/job.sh upload)")
+            raise FileNotFoundError(f"dataset file {p} not found (upload it with scripts/workload/job.sh upload)")
         with np.load(p, allow_pickle=False) as data:
             if "x" not in data or "y" not in data:
                 raise ValueError(f"{p} must contain arrays 'x' and 'y'")

@@ -3,7 +3,7 @@
 Git에 적힌 배포 상태(Helm 차트 + values)를 Argo CD가 클러스터와 맞춘다. 대상은 **추론 서비스 하나**다
 (`charts/k3slab-workload`, `kind: infer`). Git에서 값을 바꾸면 새 리비전이 배포되고, 손으로 바꾼 값은 되돌려진다.
 
-> 상태: 2026-11-22 클러스터에 배포하고 `scripts/argocd-test.sh`로 확인했다. **PASS 23, FAIL 0**
+> 상태: 2026-11-22 클러스터에 배포하고 `scripts/verify/argocd-test.sh`로 확인했다. **PASS 23, FAIL 0**
 > (sync, self-heal, 새 리비전, rollback 모두 통과). 보고서: `docs/labs/argocd-20261122-1612.md`. Argo CD와 Gitea는 켜 두었고, 추론 파드(GPU)는 내렸다.
 
 ## 1. 파일
@@ -11,14 +11,14 @@ Git에 적힌 배포 상태(Helm 차트 + values)를 Argo CD가 클러스터와 
 | 파일 | 역할 |
 |---|---|
 | `install.yaml` | Argo CD **v3.6.2** 공식 설치 파일 그대로(수정 금지). 출처 `https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.2/manifests/install.yaml` |
-| `install.yaml.sha256` | 위 파일의 SHA-256 (`c948064d…a2a2`). `scripts/argocd-deploy.sh`가 매번 검증한다 |
+| `install.yaml.sha256` | 위 파일의 SHA-256 (`c948064d…a2a2`). `scripts/platform/argocd-deploy.sh`가 매번 검증한다 |
 | `kustomization.yaml`, `patches/remove-unused.yaml`, `namespace.yaml` | 최소 구성(dex·notifications·ApplicationSet 컨트롤러 제거), 메모리 limits, 노드 배치, 설정 |
 | `gitea.yaml` | Argo CD가 차트를 읽어 갈 연구실 내부 Git 서버(Gitea 28.3.0 rootless, SQLite, PVC 1Gi) |
 | `application-infer.yaml` | AppProject `k3slab`과 Application `infer` |
 | `../../../charts/k3slab-workload/values-infer-argocd.yaml` | Argo CD가 읽는 배포 값. **Jenkins가 만든 이미지 태그는 여기에 넣는다**(7절) |
-| `../../../scripts/argocd-deploy.sh` | 설치·Application 적용·정리 |
-| `../../../scripts/argocd-source.sh` | Git 저장소 준비, 작업 폴더 → Git 반영, 커밋·되돌리기, (Jenkins 연결) `ci-init`·`tree`·`log`·`show` |
-| `../../../scripts/argocd-test.sh` | sync·self-heal·새 리비전·롤백 시험과 보고서 |
+| `../../../scripts/platform/argocd-deploy.sh` | 설치·Application 적용·정리 |
+| `../../../scripts/cicd/argocd-source.sh` | Git 저장소 준비, 작업 폴더 → Git 반영, 커밋·되돌리기, (Jenkins 연결) `ci-init`·`tree`·`log`·`show` |
+| `../../../scripts/verify/argocd-test.sh` | sync·self-heal·새 리비전·롤백 시험과 보고서 |
 
 설치 이미지는 모두 버전이 고정돼 있다: `quay.io/argoproj/argocd:v3.6.2`, `public.ecr.aws/docker/library/redis:8.10.1-alpine`
 (둘 다 install.yaml에 있는 것), `docker.io/gitea/gitea:28.3.0-rootless`.
@@ -50,7 +50,7 @@ platform 노드로 옮기려면 `kustomization.yaml`의 `nodeSelector` 네 곳�
 
 ## 3. 학습 Job은 Argo CD 대상에서 뺀다
 
-Application은 `values-infer.yaml`만 읽어 Deployment와 Service만 만든다. 학습 Job(`kind: train`)은 `scripts/job.sh`가 계속 맡는다. 이유:
+Application은 `values-infer.yaml`만 읽어 Deployment와 Service만 만든다. 학습 Job(`kind: train`)은 `scripts/workload/job.sh`가 계속 맡는다. 이유:
 
 1. **MySQL 등록이 먼저다.** `job.sh submit`은 `jobs` 테이블에 PENDING을 넣는 데 성공했을 때만 Helm으로 Job을 만든다.
    같은 작업 번호가 이미 있으면 새로 실행하지 않는다(PRIMARY KEY). Argo CD가 Git의 Job을 만들면 이 기록과 중복 방지를 거치지 않는다.
@@ -74,7 +74,7 @@ GitHub 저장소는 공개이고, Jenkins가 태그 커밋을 push하려면 클�
 | D. GitHub | 최종 형태, 별도 서버 없음 | 저장소가 공개이고, 태그 커밋을 넣으려면 클러스터(Jenkins)에 GitHub 쓰기 토큰이 필요하다. 읽기만 하는 Argo CD는 공개 저장소라 토큰이 필요 없다 | 쓰지 않음 (바꾸는 방법은 아래) |
 
 **A를 쓰는 방법**
-- `scripts/argocd-deploy.sh up`이 Gitea를 올리고, `scripts/argocd-source.sh init`이 관리자 계정(`k3slab`)과 비공개 저장소 `k3slab/k3s-vmware-lab`을 만든 뒤
+- `scripts/platform/argocd-deploy.sh up`이 Gitea를 올리고, `scripts/cicd/argocd-source.sh init`이 관리자 계정(`k3slab`)과 비공개 저장소 `k3slab/k3s-vmware-lab`을 만든 뒤
   Argo CD용 **읽기 전용 토큰**을 `argocd` 네임스페이스의 Secret `repo-k3slab-git`에 등록한다.
 - 저장소에는 `charts/`만 넣는다(`argocd-source.sh push`: 작업 폴더의 charts/ 전체를 한 커밋으로). 폴더 구조가 프로젝트와 같아서 Application의 `path`는 GitHub에서도 그대로다.
 - 비밀번호·토큰은 `~/.config/k3s-vmware-lab/secrets/gitea.env`(권한 600)와 클러스터 Secret에만 있다. Git에 없다.
@@ -88,11 +88,11 @@ GitHub 저장소는 공개이고, Jenkins가 태그 커밋을 push하려면 클�
 
 ```bash
 export KUBECONFIG=~/.config/k3s-vmware-lab/secrets/kubeconfig K3S_CONFIG_FILE=/dev/null
-scripts/argocd-deploy.sh up        # Gitea + Argo CD + Git 저장소 (GPU 없음)
-scripts/argocd-deploy.sh app       # AppProject + Application → 추론 파드(GPU 1개)가 뜬다 (승인 필요)
-scripts/argocd-test.sh             # sync · self-heal · 새 리비전 · 롤백 시험, 끝나면 GPU 파드를 내린다
-scripts/argocd-deploy.sh app-down  # Application과 배포된 객체 삭제 (GPU 반환)
-scripts/argocd-deploy.sh down      # Argo CD까지 정리 (--with-git이면 Gitea도)
+scripts/platform/argocd-deploy.sh up        # Gitea + Argo CD + Git 저장소 (GPU 없음)
+scripts/platform/argocd-deploy.sh app       # AppProject + Application → 추론 파드(GPU 1개)가 뜬다 (승인 필요)
+scripts/verify/argocd-test.sh             # sync · self-heal · 새 리비전 · 롤백 시험, 끝나면 GPU 파드를 내린다
+scripts/platform/argocd-deploy.sh app-down  # Application과 배포된 객체 삭제 (GPU 반환)
+scripts/platform/argocd-deploy.sh down      # Argo CD까지 정리 (--with-git이면 Gitea도)
 ```
 
 화면이 필요하면 `kubectl -n argocd port-forward svc/argocd-server 8080:80` 후 `http://127.0.0.1:8080`
@@ -112,7 +112,7 @@ scripts/argocd-deploy.sh down      # Argo CD까지 정리 (--with-git이면 Gite
 GPU 한 장 때문에 생기는 일: 차트가 GPU 파드에는 `maxSurge: 0`(예전 파드를 먼저 내림)을 쓴다. 그래서 값을 바꾼 새 리비전은 잠깐 서비스가 끊겼다가 새 파드가 뜬다.
 학습 Job이 GPU를 쓰는 중이면 추론 파드는 Pending이고 Application은 Progressing에 머문다.
 
-## 6-1. 시험 결과 (`scripts/argocd-test.sh`, 2026-11-22, PASS 23 / FAIL 0)
+## 6-1. 시험 결과 (`scripts/verify/argocd-test.sh`, 2026-11-22, PASS 23 / FAIL 0)
 
 | 시험 | 결과 |
 |---|---|
@@ -128,12 +128,12 @@ GPU 한 장 때문에 생기는 일: 차트가 GPU 파드에는 `maxSurge: 0`(�
 
 ## 7. "CICD_연결": Jenkins가 만든 이미지 태그를 넣는 곳
 
-> 연결은 끝났다. Jenkins의 배포 값 단계가 아래 `image.tag` 한 줄을 새 태그로 커밋한다(`scripts/cicd-set-tag.sh`). 전체 흐름·결정·시험 결과는
+> 연결은 끝났다. Jenkins의 배포 값 단계가 아래 `image.tag` 한 줄을 새 태그로 커밋한다(`scripts/cicd/cicd-set-tag.sh`). 전체 흐름·결정·시험 결과는
 > `infra/k8s/jenkins/README.md` "코드 변경에서 배포까지"와 `docs/labs/cicd-e2e-*.md`에 있다. 아래는 이 파일 쪽에서 알아 둘 것이다.
-> - 이 파일의 `image.tag`는 이제 **CI가 쓰는 값**이다. 사람이 `scripts/argocd-source.sh push`로 `charts/` 전체를 올리면 작업 폴더의 옛 태그가 CI가 넣은 태그를 되돌린다.
+> - 이 파일의 `image.tag`는 이제 **CI가 쓰는 값**이다. 사람이 `scripts/cicd/argocd-source.sh push`로 `charts/` 전체를 올리면 작업 폴더의 옛 태그가 CI가 넣은 태그를 되돌린다.
 >   CI가 돌기 시작한 뒤에는 `push` 대신 `tree <폴더> <메시지> <경로>... --keep charts/k3slab-workload/values-infer-argocd.yaml`을 쓴다(그 파일만 저장소 것을 그대로 둔다).
 > - 이 파일만 바뀐 커밋은 Jenkins가 폴링에서 제외한다(그래서 태그 커밋이 다시 빌드를 부르지 않는다). 사람이 이 파일을 고쳐도(예: `replicas: 0`으로 GPU 놓기) 빌드는 돌지 않는다.
-> - Jenkins용 Gitea 계정은 `scripts/argocd-source.sh ci-init`이 만든다(관리자가 아닌 제한된 계정 `k3slab-ci`, 이 저장소 write 협력자, 토큰 범위 `write:repository`).
+> - Jenkins용 Gitea 계정은 `scripts/cicd/argocd-source.sh ci-init`이 만든다(관리자가 아닌 제한된 계정 `k3slab-ci`, 이 저장소 write 협력자, 토큰 범위 `write:repository`).
 
 - **파일**: `charts/k3slab-workload/values-infer-argocd.yaml`
 - **키**: `image.tag` (파일 안에서 `image:` 아래 `  tag: …` 한 줄. 이 줄이 파일에서 `tag:`로 시작하는 유일한 줄이다)
@@ -141,11 +141,11 @@ GPU 한 장 때문에 생기는 일: 차트가 GPU 파드에는 `maxSurge: 0`(�
 - 태그를 바꾼 커밋이 Git의 `main`에 들어가면 Argo CD가 30~90초 안에 새 리비전을 배포한다(확인 주기 30초 + 렌더링).
 - Git에 넣는 명령(지금은 연구실 Git 서버, GitHub로 바꾸면 그 저장소에 같은 커밋을 push):
   ```bash
-  scripts/argocd-source.sh edit charts/k3slab-workload/values-infer-argocd.yaml \
+  scripts/cicd/argocd-source.sh edit charts/k3slab-workload/values-infer-argocd.yaml \
     's|^  tag: .*|  tag: v0.3|' "infer-worker v0.3"
   ```
   성공하면 새 커밋 번호를 출력한다. 바뀐 것이 없으면(같은 태그) 실패한다.
-- 이 파일을 바꿔도 `scripts/job.sh`, `infer-bench.sh`, `infer-gpu-bench.sh`, `job-db-test.sh`, `train-resume-test.sh`는 영향이 없다.
+- 이 파일을 바꿔도 `scripts/workload/job.sh`, `infer-bench.sh`, `infer-gpu-bench.sh`, `job-db-test.sh`, `train-resume-test.sh`는 영향이 없다.
   그 스크립트들은 `values-infer.yaml`·`values-train.yaml`과 `--set`만 쓰고, 이 파일을 읽지 않는다.
 - 모델을 바꿀 때는 같은 파일의 `infer.modelJobId`와 `model.version`을 함께 바꾼다.
 
@@ -184,4 +184,4 @@ Service와 Deployment 두 객체만 만든다(프로젝트 허용 목록과 같�
 1. 새 `install.yaml`을 `https://raw.githubusercontent.com/argoproj/argo-cd/<버전>/manifests/install.yaml`에서 받아 `install.yaml`로 바꾼다.
 2. `cd infra/k8s/argocd && sha256sum install.yaml > install.yaml.sha256`
 3. `kubectl kustomize infra/k8s/argocd`가 에러 없이 나오는지 본다(`patches/remove-unused.yaml`의 이름이 새 버전에도 있어야 한다).
-4. `scripts/argocd-deploy.sh up`으로 적용하고 `scripts/argocd-test.sh`로 다시 확인한다.
+4. `scripts/platform/argocd-deploy.sh up`으로 적용하고 `scripts/verify/argocd-test.sh`로 다시 확인한다.

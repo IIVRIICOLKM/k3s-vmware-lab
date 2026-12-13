@@ -34,7 +34,7 @@ train:
   stepsPerEpoch: 200
   batchSize: 256
   epochSleep: 0
-  dataset: synthetic   # synthetic, or npz:/data/<file>.npz uploaded with `scripts/job.sh upload` (apps/train/datasets.py)
+  dataset: synthetic   # synthetic, or npz:/data/<file>.npz uploaded with `scripts/workload/job.sh upload` (apps/train/datasets.py)
   hidden: "128"        # hidden layer widths of the MLP, comma-separated (e.g. "2048,2048")
   backoffLimit: 6      # pod deletion/SIGTERM counts as a failed attempt; the retry resumes from the checkpoint
 
@@ -43,12 +43,12 @@ train:
 checkpoints:
   hostPath: /var/lib/k3slab/checkpoints
 
-# Input files for training on gpu-host, mounted read-only at /data (scripts/job.sh upload copies files here).
+# Input files for training on gpu-host, mounted read-only at /data (scripts/workload/job.sh upload copies files here).
 datasets:
   hostPath: /var/lib/k3slab/datasets
 
 # Job status database (infra/k8s/mysql.yaml). The Secret holds DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD and is
-# created by scripts/mysql-deploy.sh. Empty secretName = no database; train.py then keeps status.json only.
+# created by scripts/platform/mysql-deploy.sh. Empty secretName = no database; train.py then keeps status.json only.
 db:
   secretName: k3slab-db
 

@@ -1,4 +1,4 @@
-# Namespace for everything in infra/k8s/monitoring. Deleting it (scripts/monitoring-deploy.sh remove) removes the stack
+# Namespace for everything in infra/k8s/monitoring. Deleting it (scripts/platform/monitoring-deploy.sh remove) removes the stack
 # and its PVC; the cluster-scoped ClusterRoles/Bindings are removed by the same script.
 apiVersion: v1
 kind: Namespace

@@ -1,5 +1,5 @@
 # MySQL for job status (proposal slides 6, 7 and 11) on the platform node (worker-cpu-1), next to the registry.
-# Deployed by scripts/mysql-deploy.sh, which first creates the Secret k3slab-db-root (root and app passwords, random,
+# Deployed by scripts/platform/mysql-deploy.sh, which first creates the Secret k3slab-db-root (root and app passwords, random,
 # never in Git) and afterwards applies infra/k8s/mysql-schema.sql. Workloads reach it as
 # mysql.k3slab-system.svc.cluster.local:3306 with the app account from the Secret k3slab-db (namespace default).
 # Data lives on worker-cpu-1's disk (local-path PVC): it survives pod restarts and MySQL restarts, but not recreating

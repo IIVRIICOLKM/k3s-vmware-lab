@@ -11,7 +11,7 @@ k3s_extra_config:
   node-ip: "{{ ansible_facts['vmnet8']['ipv4']['address'] }}"
   flannel-iface: vmnet8
   # Keep ordinary pods off the desktop: only pods that tolerate this (GPU workloads, the device plugin) land here.
-  # Applied when the node registers; scripts/k3s-lab.sh also sets it on the existing node object.
+  # Applied when the node registers; scripts/verify/k3s-lab.sh also sets it on the existing node object.
   node-taint:
     - nvidia.com/gpu=present:NoSchedule
 # vmnet8 is created by vmware.service; start k3s-agent after it.

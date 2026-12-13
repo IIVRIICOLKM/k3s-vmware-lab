@@ -3,8 +3,8 @@
 제안서 12–14주 항목이다. 추론 워커, GPU, 노드, 작업 상태를 Prometheus로 모으고 Grafana 대시보드로 본다. 13–16주 검증 실험은 이 값을 측정 근거로 쓴다.
 
 - 네임스페이스: `monitoring`. 일반 매니페스트(kustomize)이고 Helm·Operator·CRD는 쓰지 않는다.
-- 올리기·내리기: `scripts/monitoring-deploy.sh [apply|status|remove]`
-- 확인: `scripts/monitoring-test.sh` → 결과는 `docs/labs/monitoring-<날짜-시각>.md`
+- 올리기·내리기: `scripts/platform/monitoring-deploy.sh [apply|status|remove]`
+- 확인: `scripts/verify/monitoring-test.sh` → 결과는 `docs/labs/monitoring-<날짜-시각>.md`
 - 상태: **클러스터에 배포해 시험을 마쳤다(2026-11-22).** 최종 시험 `monitoring-test.sh --with-gpu`는 PASS 70 / FAIL 0이다. 보고서 `docs/labs/monitoring-20261122-1654.md`, 화면 캡처 `docs/labs/monitoring-20261122-dashboard-*.png`. 시험하면서 찾아 고친 것은 그 보고서 9.3절 "발견 사항"에 있다.
 - 다른 곳에서 Prometheus를 부를 때(검증 실험의 `--prom` 등): 네임스페이스 `monitoring`, 서비스 `prometheus`, 포트 `9090`. 클러스터 안 주소는 `http://prometheus.monitoring:9090`, 밖에서는 API 서버 프록시 `kubectl get --raw /api/v1/namespaces/monitoring/services/prometheus:9090/proxy/api/v1/query?query=...`.
 
@@ -99,8 +99,8 @@ mysqld-exporter와 비교해서 **Grafana MySQL 데이터소스**를 골랐다.
 | `mysql.yaml` 설정 | `--performance-schema=OFF`라서 수집기 상당수가 비어 있다 | 영향 없음 |
 | 추가 파드 | 1개 | 없음 |
 
-- 계정 `k3slab_ro`: `jobs`·`job_events` 두 테이블에 **SELECT만**, 동시 접속 5개. `scripts/monitoring-deploy.sh`가 MySQL 파드 안의 root로 SQL만 실행해서 만든다. `infra/k8s/mysql.yaml`은 고치지 않았다.
-- 비밀번호(Grafana 관리자·`k3slab_ro`)는 영문·숫자 32자 무작위로, 처음 한 번만 만든다. 클러스터 Secret `monitoring/grafana-secrets`와 `~/.config/k3s-vmware-lab/secrets/monitoring.env`(권한 600)에 둔다. Git에도 화면에도 없다(`scripts/mysql-deploy.sh`와 같은 방식).
+- 계정 `k3slab_ro`: `jobs`·`job_events` 두 테이블에 **SELECT만**, 동시 접속 5개. `scripts/platform/monitoring-deploy.sh`가 MySQL 파드 안의 root로 SQL만 실행해서 만든다. `infra/k8s/mysql.yaml`은 고치지 않았다.
+- 비밀번호(Grafana 관리자·`k3slab_ro`)는 영문·숫자 32자 무작위로, 처음 한 번만 만든다. 클러스터 Secret `monitoring/grafana-secrets`와 `~/.config/k3s-vmware-lab/secrets/monitoring.env`(권한 600)에 둔다. Git에도 화면에도 없다(`scripts/platform/mysql-deploy.sh`와 같은 방식).
 - Grafana 데이터소스는 세션 시간대를 UTC(`+00:00`)로 둔다. 서버 시간대가 UTC가 아니면 `updated_at`이 시간대 차이만큼 어긋나 보인다(로컬에서 +9시간 어긋남을 확인하고 고쳤다).
 
 ## 대시보드 (`dashboards/*.json`, 패널 49개)
@@ -116,13 +116,13 @@ Grafana가 시작할 때 폴더 `k3s-vmware-lab`에 자동으로 넣는다. 화�
 ## 배포와 접속
 
 ```bash
-scripts/mysql-deploy.sh            # 먼저: MySQL과 jobs·job_events 테이블 (이미 했으면 건너뜀)
-scripts/monitoring-deploy.sh       # 비밀번호·읽기 전용 계정·매니페스트 적용, 준비될 때까지 대기
-scripts/monitoring-test.sh --no-load            # 배포 확인만 (GPU 안 씀)
-scripts/monitoring-test.sh                      # 추론 부하까지 (CPU 계산, GPU 요청 없음)
-scripts/monitoring-test.sh --with-gpu           # GPU 지표 변화까지 (GPU 1장 사용: 승인 필요)
+scripts/platform/mysql-deploy.sh            # 먼저: MySQL과 jobs·job_events 테이블 (이미 했으면 건너뜀)
+scripts/platform/monitoring-deploy.sh       # 비밀번호·읽기 전용 계정·매니페스트 적용, 준비될 때까지 대기
+scripts/verify/monitoring-test.sh --no-load            # 배포 확인만 (GPU 안 씀)
+scripts/verify/monitoring-test.sh                      # 추론 부하까지 (CPU 계산, GPU 요청 없음)
+scripts/verify/monitoring-test.sh --with-gpu           # GPU 지표 변화까지 (GPU 1장 사용: 승인 필요)
 kubectl -n monitoring port-forward svc/grafana 3000:3000   # http://localhost:3000, 사용자 admin, 비밀번호는 monitoring.env
-scripts/monitoring-deploy.sh remove             # 네임스페이스(PVC 포함)·ClusterRole·MySQL 계정 삭제
+scripts/platform/monitoring-deploy.sh remove             # 네임스페이스(PVC 포함)·ClusterRole·MySQL 계정 삭제
 ```
 
 - 설정을 고치면 ConfigMap 이름의 해시가 바뀌어 Deployment가 자동으로 다시 뜬다. 예전 해시의 ConfigMap은 `remove`까지 남는다(몇 KB).

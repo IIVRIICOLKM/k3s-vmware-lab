@@ -1,8 +1,8 @@
--- Job status tables (proposal slide 11). Applied by scripts/mysql-deploy.sh on every run; every statement is
+-- Job status tables (proposal slide 11). Applied by scripts/platform/mysql-deploy.sh on every run; every statement is
 -- idempotent (IF NOT EXISTS), so re-running it never touches existing rows.
 --
 -- jobs        one row per job id: the current state. The PRIMARY KEY on job_id is what stops a second run of the
---             same job id (scripts/job.sh inserts PENDING; a duplicate insert fails and the existing row is returned).
+--             same job id (scripts/workload/job.sh inserts PENDING; a duplicate insert fails and the existing row is returned).
 -- job_events  every status change, in order, so an interruption and its resume stay visible after the fact.
 
 CREATE TABLE IF NOT EXISTS jobs (

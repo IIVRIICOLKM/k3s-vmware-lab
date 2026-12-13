@@ -1,5 +1,5 @@
 # Copy to a *.tfvars file outside Git only if you need to override defaults.
-# Credentials never go here: scripts/tf.sh exports them from ~/.config/k3s-vmware-lab/secrets/vmrest.env.
+# Credentials never go here: scripts/provision/tf.sh exports them from ~/.config/k3s-vmware-lab/secrets/vmrest.env.
 golden_vm_name = "k3slab-golden-rocky98-20260918-1"
 
 nodes = {

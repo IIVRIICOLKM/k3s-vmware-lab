@@ -21,7 +21,7 @@
 | 아키텍처 | x86_64 | 확인됨 |
 | 커널 | 7.0.0-31-generic | 확인됨 |
 | VMware Workstation Pro | 26.0.0 build 25388281 | 설치됨 |
-| vmrest | 1.3.1 build 25388281 | HTTPS `127.0.0.1:8697` 전용으로 기동 (`scripts/vmrest-start.sh`) |
+| vmrest | 1.3.1 build 25388281 | HTTPS `127.0.0.1:8697` 전용으로 기동 (`scripts/provision/vmrest-start.sh`) |
 | vmmon / vmnet | 커널 모듈 설치·로드됨 | 활성 |
 | vmnet1 / vmnet8 | 네트워크 인터페이스 존재 | 활성 |
 | vmware.service | active (exited), Result=success | 09-11 부팅 시 실패는 해소됨. 원인 확정(13.1) |
@@ -135,7 +135,7 @@ terraform {
 
 Provider 2.0.1은 현재 사용 가능한 최신 릴리스이며 Linux AMD64 바이너리가 제공된다. 최신 릴리스에는 VM 생성·수정·삭제, 전원 제어와 Workstation REST API 관련 수정이 포함되어 있다.
 
-Workstation Pro 26.0.0과 Provider 2.0.1 조합을 명시적으로 보증하는 공식 호환성 표는 확인되지 않았다. 따라서 처음에는 후보로만 두었고, 2026-09-18 아래 7단계를 `scripts/provider-smoke-test.sh`로 자동화해 2회 연속 통과한 뒤 **조건부 실동작 검증 완료 버전으로 확정**했다. 첫 실행에서 NIC 재생성 관련 실패 두 건이 나왔고, API 응답 조사로 원인을 찾아 Terraform 안에서 해결했다(13.5).
+Workstation Pro 26.0.0과 Provider 2.0.1 조합을 명시적으로 보증하는 공식 호환성 표는 확인되지 않았다. 따라서 처음에는 후보로만 두었고, 2026-09-18 아래 7단계를 `scripts/provision/provider-smoke-test.sh`로 자동화해 2회 연속 통과한 뒤 **조건부 실동작 검증 완료 버전으로 확정**했다. 첫 실행에서 NIC 재생성 관련 실패 두 건이 나왔고, API 응답 조사로 원인을 찾아 Terraform 안에서 해결했다(13.5).
 
 확정 전에 수행한 스모크 테스트는 다음과 같다.
 
@@ -169,10 +169,10 @@ Workstation Pro 26.0.0과 Provider 2.0.1 조합을 명시적으로 보증하는 
 스모크 테스트에서 추가된 제약(2026-09-18):
 
 15. 골든(부모) VM의 NIC는 `nat`이 아니라 `custom` + `vmnet8`이어야 한다(Packer `network = "vmnet8"`).
-16. 새 VM은 꺼진 상태로 생성하고 두 번째 apply에서 켠다(`scripts/cluster-apply.sh`가 자동 처리).
+16. 새 VM은 꺼진 상태로 생성하고 두 번째 apply에서 켠다(`scripts/provision/cluster-apply.sh`가 자동 처리).
 17. Provider의 모든 수정은 VM 강제 전원 차단을 동반하므로, CPU·메모리·전원 변경 전 게스트를 정상 종료한다.
 18. Provider `debug`는 `NONE`으로 둔다(`DEBUG`는 vmrest 비밀번호를 로그에 평문 출력).
-19. Terraform은 `scripts/tf.sh`로만 실행한다(자격증명 주입, state 경로, `-parallelism=1`, 0600 백업).
+19. Terraform은 `scripts/provision/tf.sh`로만 실행한다(자격증명 주입, state 경로, `-parallelism=1`, 0600 백업).
 20. Workstation `prefvmx.defaultVMPath`는 `~/.local/share/k3s-vmware-lab/vms`와 같아야 한다(vmrest 복제 위치).
 
 ## 8. 현재 선행 작업
@@ -214,8 +214,9 @@ Packer 템플릿은 실행 결과물이 아니라 IaC 소스이므로 프로젝�
 │       ├── roles/
 │       └── playbooks/
 ├── scripts/
-│   ├── preflight.sh
-│   └── provider-smoke-test.sh
+│   └── provision/
+│       ├── preflight.sh
+│       └── provider-smoke-test.sh
 ├── docs/
 │   ├── vmware-iac-handoff.md
 │   ├── vmware-workstation-iac-workflow.dot
@@ -240,7 +241,7 @@ Packer 템플릿은 실행 결과물이 아니라 IaC 소스이므로 프로젝�
 └── secrets/     # vmrest·Ansible 비밀값, 권한 0700/0600
 ```
 
-(갱신) 실제 구성은 위 트리를 따르되 다음을 추가했다: 전체 실행 진입점 `scripts/entry.sh`, `scripts/lib/`(공통 함수, 버전 핀), `scripts/vmrest-start.sh`, `scripts/fetch-rocky-iso.sh`, `scripts/tf.sh`, `scripts/cluster-apply.sh`, `scripts/register-vms.sh`, `scripts/verify-project.sh`, `scripts/golden-build.sh`, `scripts/render-inventory.sh`, `infra/packer/plugins.sha256`, `infra/ansible/ansible.cfg`·`requirements.txt`. XDG 쪽에는 `ansible-venv/`, `~/.local/state/k3s-vmware-lab/{logs,backups,terraform/backups}`가 있다. Provider 검증에만 쓴 `smoke/` 기준 VM과 데이터는 Rocky 전환 때 삭제했다(13.11). 비밀값 디렉터리는 0700, 파일과 tfstate는 0600이다.
+(갱신) 실제 구성은 위 트리를 따르되 다음을 추가했다: 전체 실행 진입점 `scripts/provision/entry.sh`, `scripts/lib/`(공통 함수, 버전 핀), `scripts/provision/vmrest-start.sh`, `scripts/provision/fetch-rocky-iso.sh`, `scripts/provision/tf.sh`, `scripts/provision/cluster-apply.sh`, `scripts/provision/register-vms.sh`, `scripts/verify/verify-project.sh`, `scripts/provision/golden-build.sh`, `scripts/provision/render-inventory.sh`, `infra/packer/plugins.sha256`, `infra/ansible/ansible.cfg`·`requirements.txt`. XDG 쪽에는 `ansible-venv/`, `~/.local/state/k3s-vmware-lab/{logs,backups,terraform/backups}`가 있다. Provider 검증에만 쓴 `smoke/` 기준 VM과 데이터는 Rocky 전환 때 삭제했다(13.11). 비밀값 디렉터리는 0700, 파일과 tfstate는 0600이다.
 
 이렇게 분리하면 Git 저장소를 삭제하거나 다른 장비로 clone해도 대용량 VM과 로컬 상태가 섞이지 않는다. Terraform과 Packer에는 위 경로를 변수로 전달하고 코드에 사용자별 절대 경로를 반복해서 하드코딩하지 않는다.
 
@@ -355,7 +356,7 @@ pgrep -a -f 'vmnet-|vmware-'; cat /etc/vmware/networking; ss -ltn
 ### 13.3 vmrest (8장 3번)
 
 - 사용자 `k3slab`, 무작위 12자 비밀번호. `vmrest -C`를 pty로 구동해 설정했고, vmrest는 `~/.vmrestCfg`(0600)에 **솔트+해시로만** 저장한다(평문 없음 확인). 평문은 `~/.config/k3s-vmware-lab/secrets/vmrest.env`(0600)에만 있다.
-- 자체 서명 인증서(CN=localhost, SAN 127.0.0.1)로 HTTPS 기동: `scripts/vmrest-start.sh`.
+- 자체 서명 인증서(CN=localhost, SAN 127.0.0.1)로 HTTPS 기동: `scripts/provision/vmrest-start.sh`.
 - vmrest 1.3.1에는 바인딩 주소 옵션이 없다. 실측 결과 **`127.0.0.1:8697`에만 바인딩**된다. 스크립트는 루프백 외 바인딩이 감지되면 즉시 종료시킨다.
 - 검증: 무인증 401, 잘못된 비밀번호 401, 올바른 자격증명 + 인증서 검증(`--cacert`) 200, 외부 IP(192.168.1.162:8697) 접속 불가.
 - Provider는 `https = true`일 때 **`InsecureSkipVerify: true`로 인증서를 검증하지 않는다**(API 클라이언트 소스 확인). 실제 보호막은 루프백 바인딩이다(14장).
@@ -374,8 +375,8 @@ pgrep -a -f 'vmnet-|vmware-'; cat /etc/vmware/networking; ss -ltn
 ### 13.5 Provider 2.0.1 스모크 테스트 (8장 5번, 6장)
 
 ```bash
-scripts/preflight.sh
-scripts/provider-smoke-test.sh     # 로그: ~/.local/state/k3s-vmware-lab/logs/provider-smoke-test-*.log
+scripts/provision/preflight.sh
+scripts/provision/provider-smoke-test.sh     # 로그: ~/.local/state/k3s-vmware-lab/logs/provider-smoke-test-*.log
 ```
 
 **`terraform init`**: `Installed elsudano/vmworkstation v2.0.1 (self-signed, key ID 25B4C7DDA0B6F683)`. lock 파일의 `zh:` 해시가 5장의 SHA-256 `3df78cd7…7c7e`와 **일치**.
@@ -424,7 +425,7 @@ scripts/provider-smoke-test.sh     # 로그: ~/.local/state/k3s-vmware-lab/logs/
 
 ### 13.6 버전 잠금 (8장 6번)
 
-- `scripts/lib/pinned-versions.env`: 상태 `verified`, 검증일 2026-09-18. `scripts/preflight.sh`가 Workstation·vmrest·Terraform·Packer·ansible-core 버전, Provider lock 해시, Packer 플러그인 해시를 검사하고 불일치 시 실패한다.
+- `scripts/lib/pinned-versions.env`: 상태 `verified`, 검증일 2026-09-18. `scripts/provision/preflight.sh`가 Workstation·vmrest·Terraform·Packer·ansible-core 버전, Provider lock 해시, Packer 플러그인 해시를 검사하고 불일치 시 실패한다.
 - `infra/terraform/versions.tf`: `required_version = "= 1.16.3"`, Provider `= 2.0.1`, `.terraform.lock.hcl` 저장소 포함.
 - Workstation은 apt가 아닌 `.bundle`(vmware-installer) 설치라 `apt-mark hold`를 쓸 수 없다. 사용자 설정 `pref.autoSoftwareUpdatePermission`을 `allow` → **`deny`**로 바꿨다.
 - 같은 사용자 설정 파일에 `prefvmx.defaultVMPath = "~/.local/share/k3s-vmware-lab/vms"`를 추가했다(GUI에서 새 VM을 만들 때의 기본 위치도 바뀐다). 변경 전 원본: `~/.local/state/k3s-vmware-lab/backups/vmware-preferences.*.bak`.
@@ -433,8 +434,8 @@ scripts/provider-smoke-test.sh     # 로그: ~/.local/state/k3s-vmware-lab/logs/
 ### 13.7 Packer 골든 이미지 (8장 7번)
 
 ```bash
-scripts/fetch-rocky-iso.sh
-scripts/golden-build.sh 20260918-1   # 로그: ~/.local/state/k3s-vmware-lab/logs/golden-build-*.log (0600)
+scripts/provision/fetch-rocky-iso.sh
+scripts/provision/golden-build.sh 20260918-1   # 로그: ~/.local/state/k3s-vmware-lab/logs/golden-build-*.log (0600)
 ```
 
 - 설치 매체는 `Rocky-9.8-x86_64-dvd.iso`(15,194,259,456바이트)다. 바이트는 국내 KRFOSS Rocky 미러에서 받되, `fetch-rocky-iso.sh`가 Rocky 공식 9 릴리스 키 지문 `21CB 256A E16F C54C 6E65 2949 702D 426D 350D 275D`, 공식 `CHECKSUM.asc` 서명, SHA-256 `d2bcbb64…36d01f`을 순서대로 검증한다.
@@ -450,20 +451,20 @@ scripts/golden-build.sh 20260918-1   # 로그: ~/.local/state/k3s-vmware-lab/log
 ### 13.8 VM 3대 (8장 7번)
 
 ```bash
-scripts/tf.sh init
-scripts/cluster-apply.sh -auto-approve
-scripts/tf.sh plan -detailed-exitcode   # exit 0
+scripts/provision/tf.sh init
+scripts/provision/cluster-apply.sh -auto-approve
+scripts/provision/tf.sh plan -detailed-exitcode   # exit 0
 ```
 
 - `infra/terraform`: `for_each`로 `k3s-server`(2 vCPU/3GB), `worker-cpu-1`(2/6GB), `worker-cpu-2`(2/3GB). 골든 이미지는 데이터소스로 찾고, `precondition`으로 골든 이미지가 꺼져 있음을 강제한다. `sourceid`·`description`은 `ignore_changes`(골든 이미지가 새 버전으로 바뀌어도 기존 노드에 강제 전원 차단이 걸리지 않게 하고, 재구축은 `-replace`로 명시).
 - `cluster-apply.sh` 1단계에서 세 대를 꺼진 채 생성, 2단계에서 켰다. ID는 `k3s-server=8IHO6F95UCAN4UDRKGJVT2S6COE4POK2`, `worker-cpu-1=HU3K1UUA10SN1EMVKHBCB4HKTJSNMP8J`, `worker-cpu-2=GNH26I1RGKV315GNJFG2G3A51NIDOKJV`다. 재계획은 exit 0, `No changes`였다. 세 복제본의 MAC은 모두 고유했다(`00:0c:29:08:f1:e4`, `…:3d:6b:4c`, `…:25:78:82`). 게스트가 메모리를 지연 할당해 최종 사전 점검 시 호스트 가용 메모리는 19GB였다.
-- Provider 복제만으로는 세 노드가 Workstation GUI 라이브러리에 나타나지 않았다. `scripts/register-vms.sh`가 Terraform output의 VMX 경로를 검증하고 공식 `POST /vms/registration`을 호출하도록 추가했으며, `cluster-apply.sh`의 마지막 단계에서 자동 실행한다. 2026-09-18 기존 세 노드 중 누락됐던 항목을 등록했고 `~/.vmware/inventory.vmls`에서 세 경로를 모두 확인했다. 두 번째 실행은 `0 added, 3 already present`로 중복 없는 멱등성을 확인했다.
+- Provider 복제만으로는 세 노드가 Workstation GUI 라이브러리에 나타나지 않았다. `scripts/provision/register-vms.sh`가 Terraform output의 VMX 경로를 검증하고 공식 `POST /vms/registration`을 호출하도록 추가했으며, `cluster-apply.sh`의 마지막 단계에서 자동 실행한다. 2026-09-18 기존 세 노드 중 누락됐던 항목을 등록했고 `~/.vmware/inventory.vmls`에서 세 경로를 모두 확인했다. 두 번째 실행은 `0 added, 3 already present`로 중복 없는 멱등성을 확인했다.
 - 사전 리허설: 같은 설정을 OS 없는 기준 VM과 노드당 512MB로 먼저 적용·삭제해 2단계 로직을 검증했다. 이때 **`terraform.tfstate`가 0664로 생성되는 문제**를 발견해 `tf.sh`에 `umask 077`을 넣고 state 디렉터리 0700, state·백업 0600으로 고쳤다(`preflight.sh`가 검사).
 
 ### 13.9 Terraform output ↔ Ansible inventory (8장 8번)
 
 ```bash
-scripts/render-inventory.sh
+scripts/provision/render-inventory.sh
 cd infra/ansible && ansible-playbook playbooks/ping.yml
 ```
 
@@ -490,14 +491,14 @@ ansible-playbook playbooks/k3s.yml         # 2회 실행
 ### 13.11 Rocky Linux 9.8 마이그레이션 및 기존 런타임 폐기
 
 - 폐기 전 세 노드와 K3s 시스템 파드 상태를 기록했다. 노드는 모두 Ready였고 CoreDNS, metrics-server, local-path-provisioner, Traefik 계열 파드가 동작 중이었다.
-- Ansible 비동기 명령으로 세 게스트를 정상 종료하고 vmrest가 모두 `poweredOff`임을 확인한 뒤 `scripts/tf.sh destroy -auto-approve`로 VM 세 대와 Terraform 관리 상태를 제거했다.
+- Ansible 비동기 명령으로 세 게스트를 정상 종료하고 vmrest가 모두 `poweredOff`임을 확인한 뒤 `scripts/provision/tf.sh destroy -auto-approve`로 VM 세 대와 Terraform 관리 상태를 제거했다.
 - vmrest에서 이전 골든 이미지와 OS 없는 스모크 기준 VM을 삭제하고 Workstation `inventory.vmls`의 두 항목도 제거했다. images/vms 디렉터리가 빈 상태이고 vmrest 등록 VM이 0대임을 확인했다.
 - 이전 설치 ISO·체크섬, 동적 Ansible inventory, 전용 known_hosts, K3s token·kubeconfig, 이전 Terraform state 백업과 골든 빌드 로그를 제거했다. vmrest 인증서·SSH 키·콘솔 암호 해시·Ansible venv는 새 환경에서 재사용하므로 보존했다.
 - 소스에서는 이전 자동설치 템플릿과 Packer HCL을 삭제하고 Rocky Kickstart·Packer HCL·ISO 검증 스크립트로 대체했다. Terraform 기본 골든 이름, provider 스모크 테스트 기준 이름, README, 인계서와 다이어그램도 같은 기준으로 바꿨다.
-- 최종 `scripts/preflight.sh`는 `0 FAIL, 0 WARN`, Terraform 재계획은 exit 0 `No changes`, 골든 이미지 SHA-256은 복제 뒤에도 불변이었다.
+- 최종 `scripts/provision/preflight.sh`는 `0 FAIL, 0 WARN`, Terraform 재계획은 exit 0 `No changes`, 골든 이미지 SHA-256은 복제 뒤에도 불변이었다.
 - 셸 `bash -n`, Packer `fmt -check`·필수 변수 포함 `validate`, 렌더링한 Kickstart의 `ksvalidator -v RHEL9`, Terraform `fmt -check`·`validate`, 모든 Ansible playbook `--syntax-check`도 통과했다.
-- `scripts/verify-project.sh`를 추가해 README·인계서·다이어그램·Packer/Terraform/Ansible 소스·실행 스크립트 등 필수 파일 50개, 빈 파일, 실행 권한, 모든 Bash 문법, Git 추적 파일 삭제 여부를 읽기 전용으로 검사한다. `preflight.sh`가 이를 첫 섹션에서 자동 실행한다.
-- 전체 흐름은 `scripts/entry.sh` 한 명령으로 9단계를 순서대로 실행하도록 묶었다. 각 단계는 실행 뒤 소요 시간을 기록하고 마지막에 표와 합계를 출력한다. README의 신규 구축 기준은 ISO 최초 다운로드를 제외한 **16분**이며 이 중 골든 이미지 빌드가 11분으로 가장 길다. 파일·UI 검사 추가 후 정상 가동 상태 재실행 실측은 ISO 확인 38초, preflight 52초, UI 등록 포함 Terraform 단계 1초, SSH 확인 6초, OS+K3s 22초를 포함해 총 1분 59초였고 Terraform `No changes`, UI 등록 `0 added, 3 already present`, Ansible `changed=0`이었다. 사용자 시나리오 이후는 쉬운 용어 중심으로 재구성했다.
+- `scripts/verify/verify-project.sh`를 추가해 README·인계서·다이어그램·Packer/Terraform/Ansible 소스·실행 스크립트 등 필수 파일 50개, 빈 파일, 실행 권한, 모든 Bash 문법, Git 추적 파일 삭제 여부를 읽기 전용으로 검사한다. `preflight.sh`가 이를 첫 섹션에서 자동 실행한다.
+- 전체 흐름은 `scripts/provision/entry.sh` 한 명령으로 9단계를 순서대로 실행하도록 묶었다. 각 단계는 실행 뒤 소요 시간을 기록하고 마지막에 표와 합계를 출력한다. README의 신규 구축 기준은 ISO 최초 다운로드를 제외한 **16분**이며 이 중 골든 이미지 빌드가 11분으로 가장 길다. 파일·UI 검사 추가 후 정상 가동 상태 재실행 실측은 ISO 확인 38초, preflight 52초, UI 등록 포함 Terraform 단계 1초, SSH 확인 6초, OS+K3s 22초를 포함해 총 1분 59초였고 Terraform `No changes`, UI 등록 `0 added, 3 already present`, Ansible `changed=0`이었다. 사용자 시나리오 이후는 쉬운 용어 중심으로 재구성했다.
 
 ## 14. 남은 위험과 후속 조치
 
@@ -508,13 +509,13 @@ ansible-playbook playbooks/k3s.yml         # 2회 실행
 | 3 | Provider의 모든 수정은 VM 강제 전원 차단을 동반한다. | CPU·메모리·전원 변경 시 게스트 데이터 손상 위험(특히 K3s 서버) | 변경 전 Ansible로 게스트를 정상 종료한다. README에 명시. |
 | 4 | Provider는 `https = true`에서도 인증서를 검증하지 않는다. | TLS가 서버 인증을 하지 않음 | vmrest는 루프백 전용이고 자격증명이 필요하다. `vmrest-start.sh`와 `preflight.sh`가 바인딩을 강제·검사한다. |
 | 5 | 노드 IP는 vmnet8 DHCP 임대(30분/최대 2시간)다. MAC 기반 클라이언트 ID라 같은 VM은 대체로 같은 주소를 받지만 보장되지 않는다. | K3s 에이전트는 서버 IP로 접속하므로 서버 주소가 바뀌면 재접속 필요 | 주소가 바뀌면 `render-inventory.sh` → `site.yml` 재실행. 영구 해결은 `/etc/vmware/vmnet8/dhcpd/dhcpd.conf` 예약(root 필요, 유지보수 작업)이나 게스트 고정 IP. |
-| 6 | Provider 복제만으로는 Terraform 관리 VM이 Workstation GUI 라이브러리에 나타나지 않는다. | VM은 실행 중인데 UI에서 찾을 수 없음 | 해결 완료: `cluster-apply.sh`가 `scripts/register-vms.sh`를 호출해 공식 vmrest 등록 API로 누락 항목만 멱등 등록한다. preflight도 VMX와 UI 항목을 검사한다. |
+| 6 | Provider 복제만으로는 Terraform 관리 VM이 Workstation GUI 라이브러리에 나타나지 않는다. | VM은 실행 중인데 UI에서 찾을 수 없음 | 해결 완료: `cluster-apply.sh`가 `scripts/provision/register-vms.sh`를 호출해 공식 vmrest 등록 API로 누락 항목만 멱등 등록한다. preflight도 VMX와 UI 항목을 검사한다. |
 | 7 | 해결(2026-10-06): 물리 `gpu-host`가 K3s에 합류했다. | gpu-host Ready(INTERNAL-IP 172.16.133.1), `nvidia.com/gpu` 1, device plugin v0.20.1 Running, 스모크 테스트에서 `nvidia-smi`(RTX 3090, 드라이버 580.178.04, CUDA 13.0)와 클러스터 DNS 성공. ufw 통과 확인(서버 → 호스트 10250 응답 401) | 다시 실행할 때도 콘솔에서 `playbooks/gpu-host.yml -e host_changes_allowed=true -K`. Ubuntu 26.04 대응: gpu-host는 `sudo.ws`로 become(sudo-rs 프롬프트 문제), NVIDIA 저장소만 apt 갱신(HashiCorp 키 교체로 전체 갱신 실패). 절차와 되돌리기는 `docs/gpu-host-join-prep.md`. |
 | 8 | Workstation 사용자 설정 두 가지를 바꿨다(`prefvmx.defaultVMPath`, `pref.autoSoftwareUpdatePermission=deny`). | GUI의 새 VM 기본 위치가 XDG 경로로 바뀌고 자동 업데이트 확인이 꺼짐 | 원본은 `~/.local/state/k3s-vmware-lab/backups/`. 되돌리려면 해당 줄 삭제 또는 백업 복원(스모크 테스트 재검증 필요). |
-| 9 | 프로젝트 소스가 누락되거나 실행 권한이 사라질 수 있다. | 다른 장비에서 구축 중 뒤늦게 실패 | 해결 강화: `scripts/verify-project.sh`가 필수 파일 50개·빈 파일·실행 권한·Bash 문법·Git 추적 파일 삭제를 검사하며 preflight가 자동 호출한다. |
+| 9 | 프로젝트 소스가 누락되거나 실행 권한이 사라질 수 있다. | 다른 장비에서 구축 중 뒤늦게 실패 | 해결 강화: `scripts/verify/verify-project.sh`가 필수 파일 50개·빈 파일·실행 권한·Bash 문법·Git 추적 파일 삭제를 검사하며 preflight가 자동 호출한다. |
 | 10 | Terraform state는 로컬 단일 파일이다. | 디스크 손상 시 유실 | `tf.sh`가 변경 명령 전 0600 백업을 30개까지 순환 보관한다. |
-| 11 | vmrest는 사용자 프로세스라 재부팅·로그아웃 시 멈춘다. | Terraform 실행 불가 | 작업 전 `scripts/vmrest-start.sh`. 상시 서비스화는 하지 않았다(영구 설정 변경이므로 사용자 판단). |
-| 12 | Workstation UI 캐시가 외부 등록 직후 화면을 늦게 갱신할 수 있다. | 등록은 됐지만 열린 UI에 즉시 안 보일 수 있음 | `scripts/register-vms.sh` 결과와 `inventory.vmls`의 세 VMX 경로를 기준으로 확인하고, 필요하면 Workstation 라이브러리 화면을 다시 연다. VM을 재생성하지 않는다. |
+| 11 | vmrest는 사용자 프로세스라 재부팅·로그아웃 시 멈춘다. | Terraform 실행 불가 | 작업 전 `scripts/provision/vmrest-start.sh`. 상시 서비스화는 하지 않았다(영구 설정 변경이므로 사용자 판단). |
+| 12 | Workstation UI 캐시가 외부 등록 직후 화면을 늦게 갱신할 수 있다. | 등록은 됐지만 열린 UI에 즉시 안 보일 수 있음 | `scripts/provision/register-vms.sh` 결과와 `inventory.vmls`의 세 VMX 경로를 기준으로 확인하고, 필요하면 Workstation 라이브러리 화면을 다시 연다. VM을 재생성하지 않는다. |
 | 13 | 골든 이미지 빌드는 vmnet8의 고정 주소(.10)를 쓴다. | 그 주소를 다른 장치가 쓰면 빌드 불가 | `golden-build.sh`가 빌드 전 응답 여부를 확인하고 거부한다. `BUILD_IP=`로 바꿀 수 있다. |
-| 14 | 클러스터 VM 3대는 가동 상태로 남겨 두었다(설정 합계 12GB, 게스트 지연 할당으로 실사용은 더 적음). | 원격 세션 중 호스트 메모리 사용 | 정지는 게스트 정상 종료 후 상태를 맞춘다: `ansible vms -b -m command -a 'systemctl poweroff'` → `scripts/tf.sh apply -var power_state=off`. 재기동은 `scripts/cluster-apply.sh` 후 `render-inventory.sh`. |
+| 14 | 클러스터 VM 3대는 가동 상태로 남겨 두었다(설정 합계 12GB, 게스트 지연 할당으로 실사용은 더 적음). | 원격 세션 중 호스트 메모리 사용 | 정지는 게스트 정상 종료 후 상태를 맞춘다: `ansible vms -b -m command -a 'systemctl poweroff'` → `scripts/provision/tf.sh apply -var power_state=off`. 재기동은 `scripts/provision/cluster-apply.sh` 후 `render-inventory.sh`. |
 | 15 | Rocky DVD ISO는 약 15.2GB로 크다. | 캐시와 백업 공간 사용 증가 | ISO는 한 벌만 `iso-cache`에 두고 `fetch-rocky-iso.sh`의 서명·크기·SHA-256 검증을 통과한 파일만 사용한다. 스모크 테스트는 Rocky 골든을 기준으로 사용하므로 별도 기준 VM을 두지 않는다. |

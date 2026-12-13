@@ -16,7 +16,7 @@ resource "vmworkstation_virtual_machine" "node" {
 
   lifecycle {
     # Any update hard-powers the VM off first, and neither field can be changed through vmrest anyway.
-    # Rebuild a node from a new golden image explicitly: scripts/cluster-apply.sh -replace='vmworkstation_virtual_machine.node["<name>"]'
+    # Rebuild a node from a new golden image explicitly: scripts/provision/cluster-apply.sh -replace='vmworkstation_virtual_machine.node["<name>"]'
     ignore_changes = [sourceid, description]
 
     precondition {

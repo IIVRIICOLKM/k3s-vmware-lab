@@ -1,11 +1,11 @@
 # Argo CD project and Application for the inference service (proposal weeks 11-13). Applied by
-# scripts/argocd-deploy.sh (app) into the argocd namespace.
+# scripts/platform/argocd-deploy.sh (app) into the argocd namespace.
 #
 # The Application keeps the namespace k3slab-apps equal to what Git says:
 #   chart   charts/k3slab-workload  (Deployment + Service for kind "infer")
 #   values  values-infer.yaml, then values-infer-argocd.yaml  (the file Jenkins/"CICD_연결" edits: image.tag)
 #   sync    automatic, prune on, self-heal on: a hand-made change (e.g. replicas) is reverted, a new commit is rolled out
-# The training Job is NOT managed here: scripts/job.sh registers every job in MySQL first and refuses duplicates, and an
+# The training Job is NOT managed here: scripts/workload/job.sh registers every job in MySQL first and refuses duplicates, and an
 # Argo CD sync would create or delete Jobs behind that record. The project below only allows Deployment and Service, so a
 # Job added to the chart path is refused instead of silently run.
 #

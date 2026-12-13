@@ -52,7 +52,7 @@
 
 ### 1.3 사용자 시나리오와 구현 (제안서 5번)
 
-연구실의 실험 주제가 아직 정해지지 않았으므로 특정 모델에 맞춘 기능 대신, 모델 버전·입력·작업 상태·결과를 똑같은 방식으로 다루는 공통 흐름을 만들었다. 사용자가 밟는 여섯 단계는 `scripts/job.sh` 하나로 묶었다.
+연구실의 실험 주제가 아직 정해지지 않았으므로 특정 모델에 맞춘 기능 대신, 모델 버전·입력·작업 상태·결과를 똑같은 방식으로 다루는 공통 흐름을 만들었다. 사용자가 밟는 여섯 단계는 `scripts/workload/job.sh` 하나로 묶었다.
 
 | 단계 | 구현 | 상태 |
 |---|---|---|
@@ -84,7 +84,7 @@
 
 **배치와 메모리 예산 (배치 계획 B, 2026-11-22)**
 
-- 새로 올릴 Jenkins·Argo CD·모니터링을 어디에 둘지 `scripts/capacity-report.sh`(읽기 전용)로 잰 값으로 정했다. VM 크기는 늘리지 않았다.
+- 새로 올릴 Jenkins·Argo CD·모니터링을 어디에 둘지 `scripts/verify/capacity-report.sh`(읽기 전용)로 잰 값으로 정했다. VM 크기는 늘리지 않았다.
 - 모니터링의 Prometheus·Grafana·kube-state-metrics를 Argo CD·Gitea와 함께 worker-cpu-2에 두면 그 노드의 메모리 limits 합계가 3,008 MiB로 안전 한도(약 1,860 MiB)의 162%라서 모니터링을 worker-cpu-1로 옮겼다. 안전 한도는 allocatable에서 운영체제 기준선과 여유 300 MiB를 뺀 값이다(계산은 계획 문서 4.3절).
 - worker-cpu-2는 여전히 빠듯하다. 계획 때 limits 합계를 1,728 MiB(안전 한도의 93%)로 잡았고, 배포한 값으로 다시 더하면 1,600 MiB(86%)다. 그래서 Argo CD·Gitea의 limits는 더 올리지 않는다.
 - VM 증설(worker-cpu-2를 4 GB로)은 필요해지면 쓸 대안으로만 남겼고 적용하지 않았다.
@@ -119,11 +119,11 @@
 ### 2.3 작업이 흐르는 길
 
 ```text
-scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3slab-workload) ──▶ 학습 Job / 추론 Deployment (gpu-host)
+scripts/workload/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3slab-workload) ──▶ 학습 Job / 추론 Deployment (gpu-host)
         ▲                       ▲                                                        │
         └── status / result ────┴────────── 상태·체크포인트 기록 ◀──────────────────────┘
 
-이미지(손으로): scripts/image-build.sh (Kaniko, 클러스터 안) ──▶ registry.k3slab.local:5000 (worker-cpu-1) ──▶ 각 노드가 pull
+이미지(손으로): scripts/workload/image-build.sh (Kaniko, 클러스터 안) ──▶ registry.k3slab.local:5000 (worker-cpu-1) ──▶ 각 노드가 pull
 ```
 
 코드를 고치면 사람이 명령을 치지 않아도 추론 서비스가 새 이미지로 바뀌는 길은 아래와 같다(11/22에 클러스터에서 확인, 3.7).
@@ -160,13 +160,13 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 |---|---|---|
 | 기준 이미지 | Packer | Rocky 9.8 DVD ISO로 무인 설치(Kickstart)해 GUI 없는 Server 골든 이미지를 만든다. 완료 뒤 VMX·VMDK의 SHA-256을 기록하고 읽기 전용(0444)으로 잠근다 |
 | VM 생성 | Terraform | 골든 이미지를 복제해 VM 3대를 만들고 전원을 켠다. 상태 파일로 관리한다 |
-| UI 등록 | `scripts/register-vms.sh` | provider 복제만으로는 Workstation 목록에 안 나오는 VM을 vmrest 등록 API로 중복 없이 등록한다 |
+| UI 등록 | `scripts/provision/register-vms.sh` | provider 복제만으로는 Workstation 목록에 안 나오는 VM을 vmrest 등록 API로 중복 없이 등록한다 |
 | 노드 구성 | Ansible | Terraform 출력에서 인벤토리를 만들어 공통 설정, SELinux enforcing 유지, K3s 설치·조인, 노드 라벨을 적용한다 |
-| 한 번에 실행 | `scripts/entry.sh` | 9단계(vmrest 시작 → Rocky ISO 확인 → 사전 점검 → 골든 이미지 → Terraform 준비 → VM 생성·전원·UI 등록 → IP 목록(인벤토리) 생성 → SSH 확인 → OS + K3s)를 순서대로 부르고 단계별 시간을 표로 낸다 |
+| 한 번에 실행 | `scripts/provision/entry.sh` | 9단계(vmrest 시작 → Rocky ISO 확인 → 사전 점검 → 골든 이미지 → Terraform 준비 → VM 생성·전원·UI 등록 → IP 목록(인벤토리) 생성 → SSH 확인 → OS + K3s)를 순서대로 부르고 단계별 시간을 표로 낸다 |
 
 **재현성을 위한 규칙**
 
-- 도구·provider·ISO·이미지 버전을 고정하고 `scripts/preflight.sh`(14개 항목)가 어긋나면 FAIL로 멈춘다. 필수 파일과 Bash 문법은 `scripts/verify-project.sh`가 점검한다.
+- 도구·provider·ISO·이미지 버전을 고정하고 `scripts/provision/preflight.sh`(14개 항목)가 어긋나면 FAIL로 멈춘다. 필수 파일과 Bash 문법은 `scripts/verify/verify-project.sh`가 점검한다.
 - 골든 이미지는 불변이다. 같은 버전 폴더가 있으면 다시 빌드하지 않는다.
 - 모든 단계는 다시 실행해도 같은 결과가 되도록(멱등) 만들었다. 정상 상태에서 다시 돌리면 Terraform `No changes`, Ansible `changed=0`이다.
 - 비밀값(vmrest 자격증명, SSH 키, 콘솔 비밀번호 해시, K3s 토큰, kubeconfig)과 Terraform 상태는 저장소 밖(`~/.config/k3s-vmware-lab/secrets`, `~/.local/state/k3s-vmware-lab`)에 두고 권한을 0600/0700으로 한다. 상태 파일은 변경 명령 전에 30개까지 순환 백업한다.
@@ -205,12 +205,12 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 
 - 노드 중단에서 자동으로 되는 것: NotReady 표시와 taint, toleration 시간이 지난 뒤 남은 노드에 파드 다시 띄우기, 복구된 노드를 Ready로 받아들이기.
 - 자동으로 안 되는 것: 꺼진 VM 켜기(`entry.sh`), `tolerationSeconds` 결정(기본 300초가 대부분의 지연), 노드가 돌아온 뒤 파드를 원래 노드로 되돌리기(자동 재균형 없음).
-- 근거: [`docs/labs/k3s-lab-20261030-1646.md`](labs/k3s-lab-20261030-1646.md), 매니페스트 `infra/k8s/labs/`, 실행 `scripts/k3s-lab.sh`
+- 근거: [`docs/labs/k3s-lab-20261030-1646.md`](labs/k3s-lab-20261030-1646.md), 매니페스트 `infra/k8s/labs/`, 실행 `scripts/verify/k3s-lab.sh`
 
 ### 3.3 이미지 · 레지스트리 · Helm
 
 - **레지스트리**: registry 3.1.2를 worker-cpu-1에 올렸다(`infra/k8s/registry.yaml`, 20 Gi PVC). 노드 IP가 DHCP라 바뀔 수 있어서 Service의 ClusterIP를 10.43.0.50으로 고정했다. 노드는 `registry.k3slab.local:5000`을 `/etc/rancher/k3s/registries.yaml`로 이 주소에 연결한다. 클러스터 안에서만 열려 있고 HTTP다. 노드 4대에서 pull을 확인했다.
-- **빌드**: 호스트 Docker는 sudo가 필요해서 쓰지 않고, `scripts/image-build.sh`가 Kaniko Job으로 클러스터 안에서 빌드해 push한다(gpu-host에서 실행, CUDA 베이스 이미지가 약 8 GB라서). 빌드 폴더는 ConfigMap으로 넘기므로 하위 폴더 없이 900 KB 이하여야 한다.
+- **빌드**: 호스트 Docker는 sudo가 필요해서 쓰지 않고, `scripts/workload/image-build.sh`가 Kaniko Job으로 클러스터 안에서 빌드해 push한다(gpu-host에서 실행, CUDA 베이스 이미지가 약 8 GB라서). 빌드 폴더는 ConfigMap으로 넘기므로 하위 폴더 없이 900 KB 이하여야 한다.
 - **태그는 덮어쓰지 않는다.** 이미 있는 태그면 빌드를 거부한다. 결함이 있던 태그는 지우고 사유를 남긴 뒤 새 태그로 빌드한다. 빌드마다 digest·git 커밋·빌드 폴더 해시를 기록한다.
 - **Helm 차트** `charts/k3slab-workload`: `kind: train`은 Job, `kind: infer`는 Deployment + Service가 된다. 값 파일은 `values-train.yaml`, `values-infer.yaml`이고 작업 번호·모델 버전·이미지 태그·배치 크기만 `--set`으로 바꿔 같은 템플릿을 다시 쓴다. Dockerfile·이미지 태그·values를 한 묶음으로 기록한다(제안서 9번).
 
@@ -224,7 +224,7 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 | train-worker:v0.4 | 11/7 | **현재 사용** (`values-train.yaml`) | Dataset 인터페이스 분리, PyMySQL 해시 고정 설치 |
 
 - 이미지 안의 구성요소도 버전을 고정했다. 추론 빌드는 `gcc:15.3.0-trixie`(cpp-httplib v0.64.0을 SHA-256으로 확인) → `nvidia/cuda:13.0.3-devel-ubuntu24.04`로 컴파일 → `debian:trixie-20261027-slim`에서 실행한다. 학습 이미지의 PyMySQL 1.2.3은 `--require-hashes`로 설치한다.
-- 근거: [`docs/image-builds.md`](image-builds.md), `infra/k8s/registry.yaml`, `scripts/image-build.sh`, `charts/k3slab-workload/`
+- 근거: [`docs/image-builds.md`](image-builds.md), `infra/k8s/registry.yaml`, `scripts/workload/image-build.sh`, `charts/k3slab-workload/`
 
 ### 3.4 학습 Job
 
@@ -260,12 +260,12 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 | CPU vs GPU, 큰 모델 (64→4096→4096→10, 요청당 곱셈 17,080,320) | 같은 조건 | CPU 2.30 s (4.488 s), GPU 1.25 s (**0.111 s**). 배치 계산 시간은 약 1/40 | 같은 파일 |
 
 - 전체 걸린 시간이 1.2초 밑으로 내려가지 않는 것은 부하 클라이언트(curl, 요청마다 새 연결) 쪽 한계로 설명했다(`docs/progress-week09.md`). 요청 400개는 모두 성공(200)했다.
-- 근거 소스: `apps/infer/`, `scripts/infer-bench.sh`, `scripts/infer-gpu-bench.sh`
+- 근거 소스: `apps/infer/`, `scripts/verify/infer-bench.sh`, `scripts/verify/infer-gpu-bench.sh`
 
 ### 3.6 작업 상태 DB (MySQL)
 
 - **배치**: MySQL 8.4.13을 worker-cpu-1에 올렸다(`infra/k8s/mysql.yaml`: 요청 CPU 100m / 메모리 512 Mi, 메모리 상한 1 Gi, InnoDB 버퍼 풀 256 MB, 5 Gi PVC(local-path)). 클러스터 안에서만 접근한다.
-- **배포**: `scripts/mysql-deploy.sh` 한 번으로 비밀번호 생성, 배포, 테이블 생성까지 한다. 비밀번호는 무작위로 만들어 클러스터 Secret과 `~/.config/k3s-vmware-lab/secrets/mysql.env`(권한 600)에만 둔다. 다시 실행해도 데이터와 비밀번호는 그대로다.
+- **배포**: `scripts/platform/mysql-deploy.sh` 한 번으로 비밀번호 생성, 배포, 테이블 생성까지 한다. 비밀번호는 무작위로 만들어 클러스터 Secret과 `~/.config/k3s-vmware-lab/secrets/mysql.env`(권한 600)에만 둔다. 다시 실행해도 데이터와 비밀번호는 그대로다.
 - **테이블** (`infra/k8s/mysql-schema.sql`):
   - `jobs`: 제안서 11번의 컬럼(job_id, job_type, model_version, status, checkpoint_path, result_path, updated_at)에 `attempts`(파드 시도 횟수)와 `detail`(에폭·loss 등 JSON), `created_at`을 더했다.
   - `job_events`: 상태가 바뀔 때마다 한 줄씩 남는 이력이다. 중단과 재개가 나중에도 보인다.
@@ -273,7 +273,7 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 - **DB가 멈춰도 학습은 계속된다**: 못 쓴 기록은 보류해 두었다가 DB가 돌아오면 한꺼번에 채운다. 마지막 상태(DONE/FAILED)는 정해 둔 대기 시간 안에 쓰이지 않으면 오류를 낸다.
 - 상태 값은 PENDING / RUNNING / INTERRUPTED / DONE / FAILED다(제안서에 INTERRUPTED를 더함, 4절).
 
-**시험 결과: PASS 18/18** (`scripts/job-db-test.sh`, [`job-db-20261107-1258.md`](labs/job-db-20261107-1258.md))
+**시험 결과: PASS 18/18** (`scripts/verify/job-db-test.sh`, [`job-db-20261107-1258.md`](labs/job-db-20261107-1258.md))
 
 | 시험 | 결과 |
 |---|---|
@@ -297,8 +297,8 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 | 설치 | 네임스페이스 `ci`. 공식 Helm 차트 `jenkins` 5.13.3(내려받은 파일의 SHA-256 확인), 값 파일 `infra/k8s/jenkins/values.yaml`. 컨트롤러 `jenkins/jenkins:2.580.2-jdk25`, 에이전트 `jenkins/inbound-agent:3395.v6e5377b_0fb_3c-5-jdk25`. 플러그인 73개를 전부 정확한 버전으로 고정 |
 | 컨트롤러 | worker-cpu-1, StatefulSet `jenkins-0`. 요청 CPU 250m·메모리 768Mi, 한도 CPU 1·메모리 1Gi, JVM 힙 256~512 MB, PVC `jenkins` 5Gi(local-path). 빌드는 컨트롤러에서 돌리지 않는다(`numExecutors: 0`) |
 | 에이전트 파드 | gpu-host에서 한 번에 하나만 뜨고 빌드가 끝나면 사라진다. GPU는 요청하지 않는다. 검사 파드(jnlp/gcc/torch): 요청 CPU 1,050m·메모리 1,152Mi. 빌드 파드(jnlp/kaniko/tools, 이미지마다 새 파드): 요청 CPU 1,100m·메모리 2,240Mi, Kaniko 메모리 한도 8Gi |
-| 파이프라인 정의 | 저장소 최상위 [`Jenkinsfile`](../Jenkinsfile). 단계별 명령은 `scripts/jenkins-stage-*.sh`, 단위 시험은 `tests/` |
-| 도구 | ShellCheck 0.11.0, Helm 4.3.1, Kaniko v1.28.6(`scripts/image-build.sh`와 같은 버전), `gcc:15.3.0-trixie`, `pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime` |
+| 파이프라인 정의 | 저장소 최상위 [`Jenkinsfile`](../Jenkinsfile). 단계별 명령은 `scripts/cicd/jenkins-stage-*.sh`, 단위 시험은 `tests/` |
+| 도구 | ShellCheck 0.11.0, Helm 4.3.1, Kaniko v1.28.6(`scripts/workload/image-build.sh`와 같은 버전), `gcc:15.3.0-trixie`, `pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime` |
 
 파이프라인 단계:
 
@@ -319,7 +319,7 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
   - Jenkins가 Git에 쓰는 계정은 제한된 Gitea 계정 `k3slab-ci`(관리자 아님, 이 저장소의 write 협력자, 토큰 범위 `write:repository` 하나)다. 토큰은 Secret `ci/gitea-ci`와 `~/.config/k3s-vmware-lab/secrets/gitea-ci.env`(권한 600)에만 있다. 에이전트 파드의 권한은 ConfigMap 읽기·쓰기뿐이고 클러스터에는 GitHub 자격증명이 없다.
   - Gitea에 올린 파일 146개의 목록에 `*.env`, kubeconfig, secrets, 키·인증서 파일이 없는 것을 확인했다.
 
-시험 결과 (`scripts/jenkins-ci-test.sh`, **PASS 42/42**, 2026-11-22 16:58, [`labs/jenkins-ci-20261122-1658.md`](labs/jenkins-ci-20261122-1658.md), 모두 1회):
+시험 결과 (`scripts/verify/jenkins-ci-test.sh`, **PASS 42/42**, 2026-11-22 16:58, [`labs/jenkins-ci-20261122-1658.md`](labs/jenkins-ci-20261122-1658.md), 모두 1회):
 
 | 시험 | 결과 |
 |---|---|
@@ -331,7 +331,7 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 
 - 11/21에는 클러스터 없이 같은 파이프라인을 이 컴퓨터의 Jenkins 2.580.2에서 시험했다(에이전트 파드와 Kaniko는 대역). 성공 1회, 같은 소스 재실행, 실패 6종(C++ 컴파일 오류, Python 문법 오류, 단위 시험 실패, 쉘 문법 오류, ShellCheck 경고, 차트 오류)이 모두 의도대로 이미지 단계를 건너뛰었다([`labs/jenkins-offline-20261121-1300.md`](labs/jenkins-offline-20261121-1300.md)).
 - 클러스터에서 처음 돌릴 때 실패한 것과 고친 것은 보고서 10절에 모았다(시행 7회 중 6회가 실패). 플러그인 의존 버전 불일치, 플러그인 받는 init 컨테이너의 메모리 부족, AppArmor, Kaniko의 두 번째 이미지 실패가 주요 원인이었다. 중간 보고서는 지우지 않고 남겼다.
-- 위 시험은 작업 폴더 스냅샷 경로로 돌렸다. 이 경로(`scripts/jenkins-run.sh`)는 연결 작업 중에 스냅샷이 커져 막혔다가(`kubectl apply`의 annotation 한도 256KB) 같은 날 고쳤다. 고친 뒤 검사만 하는 빌드가 1회 SUCCESS였다([`labs/cicd-e2e-20261122-2141.md`](labs/cicd-e2e-20261122-2141.md) 14절). 아래 연결 시험은 Gitea 경로를 쓰므로 영향이 없다.
+- 위 시험은 작업 폴더 스냅샷 경로로 돌렸다. 이 경로(`scripts/cicd/jenkins-run.sh`)는 연결 작업 중에 스냅샷이 커져 막혔다가(`kubectl apply`의 annotation 한도 256KB) 같은 날 고쳤다. 고친 뒤 검사만 하는 빌드가 1회 SUCCESS였다([`labs/cicd-e2e-20261122-2141.md`](labs/cicd-e2e-20261122-2141.md) 14절). 아래 연결 시험은 Gitea 경로를 쓰므로 영향이 없다.
 
 시간과 자원 (모두 1회씩 잰 값):
 
@@ -352,7 +352,7 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 | 배포 설정 위치 | Gitea 저장소 `k3slab/k3s-vmware-lab`의 `charts/k3slab-workload`. Argo CD가 읽는 값 파일은 `values-infer.yaml` + `values-infer-argocd.yaml`(뒤 파일이 이김). 이미지 태그는 뒤 파일의 `image.tag` 한 줄이다 |
 | Application | AppProject `k3slab`(Deployment·Service만 허용)과 Application `infer`(`infra/k8s/argocd/application-infer.yaml`). 대상 네임스페이스 `k3slab-apps`. 자동 동기화(prune, self-heal), 확인 주기 30초(웹훅 없음) |
 
-시험 결과 (`scripts/argocd-test.sh`, **PASS 23, FAIL 0**, 2026-11-22 16:12, [`labs/argocd-20261122-1612.md`](labs/argocd-20261122-1612.md), 모두 1회):
+시험 결과 (`scripts/verify/argocd-test.sh`, **PASS 23, FAIL 0**, 2026-11-22 16:12, [`labs/argocd-20261122-1612.md`](labs/argocd-20261122-1612.md), 모두 1회):
 
 | 시험 | 결과 |
 |---|---|
@@ -370,7 +370,7 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 
 **코드 커밋 → Jenkins → 태그 커밋 → Argo CD (연결, 11주차)**
 
-코드를 Gitea에 커밋하면 사람이 명령을 치지 않아도 새 파드가 뜬다. 제안서 12–13주 몫을 앞당겨 11/22에 `scripts/cicd-e2e-test.sh`로 확인했다(**PASS 62, FAIL 0**, [`labs/cicd-e2e-20261122-2141.md`](labs/cicd-e2e-20261122-2141.md), 각 경로 1회).
+코드를 Gitea에 커밋하면 사람이 명령을 치지 않아도 새 파드가 뜬다. 제안서 12–13주 몫을 앞당겨 11/22에 `scripts/verify/cicd-e2e-test.sh`로 확인했다(**PASS 62, FAIL 0**, [`labs/cicd-e2e-20261122-2141.md`](labs/cicd-e2e-20261122-2141.md), 각 경로 1회).
 
 성공 경로: 지연 히스토그램을 추가한 커밋 `ab7b937`을 올렸다. 빌드 #7이 "Started by an SCM change"로 시작됐고, 이미지 `git-ab7b937`을 만들었고, 봇이 태그 커밋 `d0dc84e`를 올렸고, Argo CD가 자동 동기화로 배포했다. 새 파드가 실제로 도는 digest가 CI가 기록한 digest와 같았다. 이전 태그 `git-1cd3df2`의 digest는 그대로였다(태그를 덮어쓰지 않음).
 
@@ -400,14 +400,14 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 
 **한계와 남은 것**
 
-- 작업 폴더 스냅샷 시험 경로(`scripts/jenkins-run.sh`)는 고쳤고 바뀐 `Jenkinsfile`이 그 경로에서 검사 4단계를 통과했다(이미지 없이 1회). `--source-dir`에 최상위 폴더(`infra` 등)가 없으면 메시지 없이 멈추는 문제는 남아 있다.
+- 작업 폴더 스냅샷 시험 경로(`scripts/cicd/jenkins-run.sh`)는 고쳤고 바뀐 `Jenkinsfile`이 그 경로에서 검사 4단계를 통과했다(이미지 없이 1회). `--source-dir`에 최상위 폴더(`infra` 등)가 없으면 메시지 없이 멈추는 문제는 남아 있다.
 - 폴링 지연 0~60초와 Argo CD의 30초 확인 주기가 더해진다. 줄이려면 웹훅이 필요한데 Gitea 설정 변경이 따른다(4절).
 - 봇 커밋마다 건너뛴 빌드가 하나 생긴다. Jenkins 빌드 목록의 절반 가까이가 `NOT_BUILT`다.
 - 첫 버킷(≤ 0.5 ms)이 작은 모델에는 너무 굵어서 작은 모델의 p50/p95는 해상도가 없다.
-- 값 파일 `values-infer-argocd.yaml`은 이제 CI가 쓰는 파일이다. 사람이 `scripts/argocd-source.sh push`로 `charts/` 전체를 올리면 CI가 넣은 태그가 옛 값으로 돌아간다. CI를 켠 뒤에는 `tree … --keep <값 파일>`을 쓴다.
+- 값 파일 `values-infer-argocd.yaml`은 이제 CI가 쓰는 파일이다. 사람이 `scripts/cicd/argocd-source.sh push`로 `charts/` 전체를 올리면 CI가 넣은 태그가 옛 값으로 돌아간다. CI를 켠 뒤에는 `tree … --keep <값 파일>`을 쓴다.
 - 사람이 값 파일만 고친 커밋 바로 아래의 코드 커밋은 빌드되지 않을 수 있다(HEAD만 본다). 그때는 `FORCE_BUILD=true`로 시작한다.
 - Kaniko는 빌드마다 베이스 이미지(CUDA devel, PyTorch 각 약 3.3GB 압축)를 새로 받는다(캐시 없음). 노드에 이미지가 없으면 이미지 하나에 10분 이상 걸릴 수 있다.
-- 폴링이 클러스터에서 처음 돌 때 폴링 제외 확장과 와일드카드 브랜치가 에이전트 파드와 맞지 않았다. 같은 규칙을 `Jenkinsfile` 소스 단계 안으로 옮겼고, 작업에 이미 빌드가 있었다면 `scripts/jenkins-run.sh --git`으로 한 번 직접 시작해야 폴링이 돈다(보고서 13절).
+- 폴링이 클러스터에서 처음 돌 때 폴링 제외 확장과 와일드카드 브랜치가 에이전트 파드와 맞지 않았다. 같은 규칙을 `Jenkinsfile` 소스 단계 안으로 옮겼고, 작업에 이미 빌드가 있었다면 `scripts/cicd/jenkins-run.sh --git`으로 한 번 직접 시작해야 폴링이 돈다(보고서 13절).
 - 잘못된 배포 시나리오와 복구는 5.2절 2번에 있다. Jenkins·Argo CD·모니터링이 worker-cpu-1·2에 준 메모리 영향은 2.1절과 7절에 있다.
 - 근거: [`infra/k8s/jenkins/README.md`](../infra/k8s/jenkins/README.md), [`infra/k8s/argocd/README.md`](../infra/k8s/argocd/README.md).
 
@@ -423,7 +423,7 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 | node-exporter | `quay.io/prometheus/node-exporter:v1.13.1` | 노드마다 1개(4개) | 10m / 32Mi | 64Mi |
 | dcgm-exporter | `nvcr.io/nvidia/k8s/dcgm-exporter:4.6.1-4.8.4` | gpu-host | 25m / 128Mi | 768Mi |
 
-- 네임스페이스 `monitoring`. 직접 쓴 매니페스트(kustomize)이고 Helm·Operator·CRD는 쓰지 않았다(이유는 4절). 올리기·내리기는 `scripts/monitoring-deploy.sh`, 확인은 `scripts/monitoring-test.sh`다.
+- 네임스페이스 `monitoring`. 직접 쓴 매니페스트(kustomize)이고 Helm·Operator·CRD는 쓰지 않았다(이유는 4절). 올리기·내리기는 `scripts/platform/monitoring-deploy.sh`, 확인은 `scripts/verify/monitoring-test.sh`다.
 - 저장소: PVC `prometheus-data` 3Gi(local-path, worker-cpu-1), 보존 7일·상한 2GB. Grafana는 PVC가 없고 화면은 Git의 JSON에서 다시 만들어진다. CPU limit은 두지 않는다.
 - dcgm-exporter는 `nvidia.com/gpu`를 요청하지 않는다. device plugin이 GPU를 세지 않으므로 GPU 1장은 학습·추론이 그대로 쓴다. 시험 내내 gpu-host의 GPU 할당은 0이었다.
 
@@ -436,7 +436,7 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 
 대시보드는 3장, 패널 49개다(추론 워커 20, 학습 작업 13, 노드 16). Grafana가 시작할 때 폴더 `k3s-vmware-lab`에 자동으로 넣고, 화면에서 고쳐도 저장되지 않는다(Git의 JSON `infra/k8s/monitoring/dashboards/*.json`이 기준).
 
-시험 결과 (`scripts/monitoring-test.sh --with-gpu`, **PASS 70, FAIL 0**, 2026-11-22 16:54, [`labs/monitoring-20261122-1654.md`](labs/monitoring-20261122-1654.md), 1회):
+시험 결과 (`scripts/verify/monitoring-test.sh --with-gpu`, **PASS 70, FAIL 0**, 2026-11-22 16:54, [`labs/monitoring-20261122-1654.md`](labs/monitoring-20261122-1654.md), 1회):
 
 | 시험 | 결과 |
 |---|---|
@@ -484,12 +484,12 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 | 하이퍼바이저 | KVM / libvirt | VMware Workstation Pro 26 + vmrest + Terraform provider | 이 데스크톱에 이미 설치·사용 중이다. vmrest API와 provider로 VM 생성·전원·삭제를 코드로 관리할 수 있다. KVM 모듈과 함께 동작하는 것도 확인했다. (`docs/progress-week08.md`, 인계서 13.2) |
 | 노드 중단 실험 명령 | `virsh destroy` | `vmrun -T ws stop <vmx> hard` | 하이퍼바이저 변경에 따른 대체. 복구는 `entry.sh`(Terraform이 꺼진 VM을 다시 켬) (`docs/labs/k3s-lab-20261030-1646.md`) |
 | 레지스트리 위치 | 연구실 내부 레지스트리 | 클러스터 안(worker-cpu-1), 고정 ClusterIP 10.43.0.50, 클러스터 내부 HTTP | 노드 IP가 DHCP라 바뀔 수 있어서 Service IP를 고정했다. 호스트에 서비스를 추가하지 않았다 (`infra/k8s/registry.yaml`) |
-| 이미지 빌드 | Jenkins가 빌드 | Jenkins 에이전트 파드(gpu-host)의 Kaniko 컨테이너가 빌드하고 push한다. 이미지마다 파드를 새로 만든다. 손으로 빌드할 때는 `scripts/image-build.sh`(같은 Kaniko 버전) | 호스트 Docker는 sudo가 필요하다. 에이전트를 gpu-host에 둔 것은 물리 PC라 메모리가 넉넉하고 CUDA 베이스 이미지(약 8GB)를 둘 디스크가 있어서다. Kaniko는 빌드가 끝나면 자기 파일시스템을 지워서 같은 컨테이너로 두 번째 이미지를 못 빌드해 이미지마다 파드를 쓴다 ([`infra/k8s/jenkins/README.md`](../infra/k8s/jenkins/README.md), [`labs/jenkins-ci-20261122-1658.md`](labs/jenkins-ci-20261122-1658.md) 10절) |
+| 이미지 빌드 | Jenkins가 빌드 | Jenkins 에이전트 파드(gpu-host)의 Kaniko 컨테이너가 빌드하고 push한다. 이미지마다 파드를 새로 만든다. 손으로 빌드할 때는 `scripts/workload/image-build.sh`(같은 Kaniko 버전) | 호스트 Docker는 sudo가 필요하다. 에이전트를 gpu-host에 둔 것은 물리 PC라 메모리가 넉넉하고 CUDA 베이스 이미지(약 8GB)를 둘 디스크가 있어서다. Kaniko는 빌드가 끝나면 자기 파일시스템을 지워서 같은 컨테이너로 두 번째 이미지를 못 빌드해 이미지마다 파드를 쓴다 ([`infra/k8s/jenkins/README.md`](../infra/k8s/jenkins/README.md), [`labs/jenkins-ci-20261122-1658.md`](labs/jenkins-ci-20261122-1658.md) 10절) |
 | 학습 데이터 | (실험 주제 미정) | 시드 고정 합성 데이터 + 업로드한 `.npz` | 네트워크 다운로드 없이 재현된다. 실험 주제가 정해지면 `datasets.py`에 Dataset 하나만 추가한다 |
 | 추론 계산 | GPU | 8주차에는 CPU + 배치당 고정 비용(WORK_MS)으로 구조만 검증, 9–11주차에 CUDA(직접 작성한 커널) 경로를 추가하고 GPU가 없으면 CPU로 대체 | 큐·배치·타임아웃 구조를 먼저 검증한 뒤 GPU를 붙였다 (`docs/progress-week09.md`) |
 | 작업 상태 값 | PENDING / RUNNING / DONE / FAILED | `INTERRUPTED`를 추가 | SIGTERM으로 끊긴 시도와 진짜 실패를 구분한다. 재개 판단 기준은 그대로다(다시 RUNNING) |
 | DB 컬럼·테이블 | 7개 컬럼 | `attempts`, `detail`, `created_at` 컬럼 추가, 상태 이력 테이블 `job_events` 추가 | 재시도 횟수와 중단·재개 이력을 남기기 위해서다 |
-| 작업 등록 창구 | 요청마다 작업 번호를 발급(구체적인 창구는 명시 없음, API 파드 구성) | `scripts/job.sh`(명령줄), 웹 API 없음 | 사용자 시나리오 여섯 단계를 명령 하나로 확인할 수 있다. 웹 API는 CI/CD 연동 뒤 필요하면 추가한다 |
+| 작업 등록 창구 | 요청마다 작업 번호를 발급(구체적인 창구는 명시 없음, API 파드 구성) | `scripts/workload/job.sh`(명령줄), 웹 API 없음 | 사용자 시나리오 여섯 단계를 명령 하나로 확인할 수 있다. 웹 API는 CI/CD 연동 뒤 필요하면 추가한다 |
 | GPU 사용 | GPU 공유(학습·추론이 3090을 함께 사용하는 구성) | GPU 1개를 둘 중 하나만 쓴다 | device plugin이 GPU를 통째로 하나씩 나눠 준다. 학습 중에는 `--device cpu`로 추론을 띄운다 |
 | API 파드 ×3 | 요청을 받는 API·전처리 파드 | 실제 API 구현 없이 `traefik/whoami` 기반 echo-api를 대역으로 써서 복제본·재시작·노드 중단 실습을 수행 | 실습의 목적은 클러스터 동작 확인이다 (`infra/k8s/labs/20-echo-api.yaml`) |
 | 배치 추론 중단 뒤 이어서 실행 | 중단된 지점 이후부터 처리가 이어진다(제안서 15번 평가 기준) | 추론 요청 큐는 워커 메모리에만 있어 파드가 죽으면 큐의 요청은 사라진다. 이어서 실행하지 않고 실패 요청 수와 복구 시간으로 잰다(F1) | 추론은 요청 하나가 짧아(수 ms) 다시 보내는 비용이 작다. 큐를 바깥 저장소에 두는 구성은 범위 밖으로 남겼다 (`apps/infer/queue.h`, 5.2) |
@@ -498,7 +498,7 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 | 배포 설정을 두는 Git 저장소 | 배포 설정(YAML)을 별도 디렉터리에 두고 Argo CD가 읽음 | 클러스터 안 Git 서버(Gitea)의 저장소 `k3slab/k3s-vmware-lab`. Argo CD가 읽는 값은 `charts/k3slab-workload/values-infer-argocd.yaml` | GitHub 저장소는 공개이고, Jenkins가 태그 커밋을 push하려면 클러스터에 GitHub 쓰기 자격증명이 필요하다. Gitea는 쓰기가 클러스터 안에서 끝난다. 일부러 깨뜨린 시험 커밋도 공개 저장소에 올리지 않는다. 나중에 GitHub로 바꾸려면 `repoURL`만 바꾸면 된다 ([`infra/k8s/argocd/README.md`](../infra/k8s/argocd/README.md) 4절, [`infra/k8s/jenkins/README.md`](../infra/k8s/jenkins/README.md)) |
 | Jenkins 빌드 시작 | Git push → Jenkins | Jenkins가 Gitea를 1분마다 폴링한다(웹훅 없음). 커밋 뒤 0~60초 늦게 시작한다. 실측 63.6 / 4.6 / 19.5초(각 1회) | Gitea는 사설 주소로 보내는 웹훅을 기본으로 막는다(`ALLOWED_HOST_LIST`). 바꾸려면 Gitea 설정을 바꾸고 다시 띄워야 하는데 worker-cpu-2는 메모리 limits가 안전 한도의 93%(계획 값)라 피했다. Jenkins 쪽 웹훅 주소(`/git/notifyCommit`)는 로그인 없이 부르는 주소라서 익명 접근을 모두 막은 설정과 맞지 않고, 토큰으로 막는 설정은 시험하지 않았다 ([`labs/cicd-e2e-20261122-2141.md`](labs/cicd-e2e-20261122-2141.md) 11절) |
 | 노드별 배치 | worker-cpu-1(6 GB)에 Jenkins·Argo CD·모니터링·MySQL, worker-cpu-2(3 GB)에 API·전처리 파드(중단 실험 대상) (제안서 3절 "VM, 노드 구성") | 배치 계획 B: VM 크기 그대로(증설 없음). Jenkins 컨트롤러·모니터링은 worker-cpu-1, Argo CD·Gitea는 worker-cpu-2, Jenkins 에이전트는 gpu-host. worker-cpu-2 메모리 limits 합계는 안전 한도의 93%(계획 값, 배포 뒤 합계는 86%)라 더 올리지 않는다 | 모니터링까지 worker-cpu-2에 두면 limits 합계가 안전 한도의 162%다. VM 증설은 필요해지면 쓸 대안으로 남겼다. 제안서와 달리 Argo CD를 worker-cpu-2에 둔 이유는 기록 없음(계획 문서는 그 배치를 전제로 계산했다) ([`plan-week11-capacity.md`](plan-week11-capacity.md) 1·4.5·5절) |
-| Argo CD 관리 범위 | 배포 설정을 Argo CD가 반영 (대상 범위는 제안서에 정하지 않음) | 추론 서비스(Deployment·Service)만. 학습 Job은 `scripts/job.sh`가 계속 맡는다 | MySQL에 PENDING을 먼저 등록하고 성공했을 때만 Job을 만드는 흐름과 같은 번호는 두 번 학습하지 않는 약속을 Git 기반 배포가 우회한다. Job은 요청마다 다르고 끝나는 객체라 prune·self-heal과 부딪친다 ([`infra/k8s/argocd/README.md`](../infra/k8s/argocd/README.md) 3절) |
+| Argo CD 관리 범위 | 배포 설정을 Argo CD가 반영 (대상 범위는 제안서에 정하지 않음) | 추론 서비스(Deployment·Service)만. 학습 Job은 `scripts/workload/job.sh`가 계속 맡는다 | MySQL에 PENDING을 먼저 등록하고 성공했을 때만 Job을 만드는 흐름과 같은 번호는 두 번 학습하지 않는 약속을 Git 기반 배포가 우회한다. Job은 요청마다 다르고 끝나는 객체라 prune·self-heal과 부딪친다 ([`infra/k8s/argocd/README.md`](../infra/k8s/argocd/README.md) 3절) |
 | Argo CD 설치 방식 | 제안서에 정하지 않음 | 공식 `install.yaml` v3.6.2에 kustomize 패치(dex·notifications·ApplicationSet 컨트롤러 제거) | 공식 설치 파일은 컨테이너 `resources`가 모두 비어 있어(BestEffort) 메모리 값을 패치로 준다. Helm 차트를 쓰지 않은 이유와 세 구성요소를 뺀 이유는 이유 기록 없음 ([`infra/k8s/argocd/README.md`](../infra/k8s/argocd/README.md), [`plan-week11-capacity.md`](plan-week11-capacity.md) 4.2절) |
 | 모니터링 설치 방식 | Prometheus가 지표를 모으고 Grafana 대시보드 한 장으로 본다 (설치 방식은 제안서에 정하지 않음) | 직접 쓴 매니페스트(kustomize). kube-prometheus-stack은 쓰지 않음 | 메모리가 빠듯하다(비교 때 Operator·사이드카가 200–300 MiB 더 드는 것으로 추정, 재지는 않음). 수집 대상 여섯 가지가 고정이라 Operator의 동적 디스커버리가 필요 없다. Argo CD가 폴더 하나로 관리할 수 있다. 대신 기본 대시보드·알림 규칙은 없다 ([`infra/k8s/monitoring/README.md`](../infra/k8s/monitoring/README.md) "설치 방식 비교") |
 | 작업 상태 수집 | 대기·실행·완료·실패 작업 수를 대시보드에 | Grafana의 MySQL 데이터소스(읽기 전용 계정, SELECT만). mysqld-exporter는 쓰지 않음 | mysqld-exporter는 테이블 안의 값(상태별 작업 수, 진행 에폭, 중단·재개 이력)을 셀 수 없다. 추가 파드도 필요 없다 ([`infra/k8s/monitoring/README.md`](../infra/k8s/monitoring/README.md)) |
@@ -516,7 +516,7 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 | Jenkins `gcc` 컨테이너 하나의 AppArmor `Unconfined` | gpu-host(Ubuntu)의 기본 AppArmor 프로파일이 컨테이너 안에서 자식 프로세스에 신호를 보내는 것을 막아 C++ 단계의 SIGTERM 시험이 실패했다. 다른 격리는 유지하고 그 컨테이너 하나만 풀었다. 호스트에 프로파일을 올리는 대안은 sudo가 필요해 사용자 결정으로 남겼다 ([`labs/jenkins-ci-20261122-1658.md`](labs/jenkins-ci-20261122-1658.md) 8절) |
 | node-exporter의 SELinux `spc_t` | Rocky VM에서 기본 라벨로는 `/proc/1/mountinfo`를 읽지 못해 디스크 지표가 빠졌다. 이 파드 하나의 SELinux 격리를 포기하고 4노드 디스크 지표를 얻었다 ([`infra/k8s/monitoring/README.md`](../infra/k8s/monitoring/README.md)) |
 | CI의 봇 커밋 건너뛰기 규칙, 제한된 Gitea 계정 `k3slab-ci`, 읽기 전용 MySQL 계정 `k3slab_ro` | 태그 커밋이 다시 빌드를 만드는 고리를 막고, 토큰이나 계정이 새도 영향이 이 저장소·두 테이블의 읽기 범위를 넘지 않게 하기 위해서 |
-| 장애 실험 스크립트 `scripts/fault-test.sh`와 설계 문서 `docs/plan-week13-verification.md` | 제안서 14번의 중단 시나리오를 하나씩 일으키고 복구 시간과 실패 요청 수를 같은 방식으로 재기 위해서 |
+| 장애 실험 스크립트 `scripts/verify/fault-test.sh`와 설계 문서 `docs/plan-week13-verification.md` | 제안서 14번의 중단 시나리오를 하나씩 일으키고 복구 시간과 실패 요청 수를 같은 방식으로 재기 위해서 |
 
 ### 4.3 일정
 
@@ -526,7 +526,7 @@ scripts/job.sh submit ──▶ MySQL jobs (PENDING) ──▶ Helm (charts/k3sl
 
 ## 5. 검증 실험
 
-**완료 (11/22 ~ 12/13)** 제안서 일정은 13–16주이고, 제안서 14·15번의 시험을 그대로 따른다. 설계는 [`plan-week13-verification.md`](plan-week13-verification.md)(실험 번호 F1~F8은 그 문서 3절의 표를 따른다)이고 실행 스크립트는 `scripts/fault-test.sh`다. 11/22에 13주 몫인 읽기 전용 점검(`inspect`), F7 과부하, F8 잘못된 배포(CPU), F1 추론 파드 강제 종료(CPU, `force`)를 CPU 전용으로 실행했다. 11/23에 14주 몫을 앞당겨 F6 레지스트리 중단, F4 MySQL 중단, F1 CPU 반복(force 2회 더)·graceful, GPU 변형(F5 GPU 사용 불가, F1·F8 `--gpu 1`), F2 학습 파드 중단(force·graceful)을 실행했다([`fault-week14-summary-20261123.md`](labs/fault-week14-summary-20261123.md)). GPU 실험의 추론 이미지는 CI가 만든 `git-760a534`, CPU 실험은 `v0.2`다. 12/12~13에 F3 워커 VM 종료(기본 → `--spread` → `--toleration-seconds 30`), 재시험(F6 180초 중단, F1 큰 모델 CPU·GPU), 정상 실행 시나리오와 재현성(`scripts/scenario-test.sh`), 배치 처리(`scripts/infer-bench.sh`), 자동 배포 2회째(`scripts/cicd-e2e-test.sh`)를 실행했다([`fault-week15-summary-20261213.md`](labs/fault-week15-summary-20261213.md)). 실험마다 승인을 받고 명령 줄 그대로 실행했다. 아래 표의 "사전 시험"은 앞선 주차에 해 본 같은 종류의 측정이다.
+**완료 (11/22 ~ 12/13)** 제안서 일정은 13–16주이고, 제안서 14·15번의 시험을 그대로 따른다. 설계는 [`plan-week13-verification.md`](plan-week13-verification.md)(실험 번호 F1~F8은 그 문서 3절의 표를 따른다)이고 실행 스크립트는 `scripts/verify/fault-test.sh`다. 11/22에 13주 몫인 읽기 전용 점검(`inspect`), F7 과부하, F8 잘못된 배포(CPU), F1 추론 파드 강제 종료(CPU, `force`)를 CPU 전용으로 실행했다. 11/23에 14주 몫을 앞당겨 F6 레지스트리 중단, F4 MySQL 중단, F1 CPU 반복(force 2회 더)·graceful, GPU 변형(F5 GPU 사용 불가, F1·F8 `--gpu 1`), F2 학습 파드 중단(force·graceful)을 실행했다([`fault-week14-summary-20261123.md`](labs/fault-week14-summary-20261123.md)). GPU 실험의 추론 이미지는 CI가 만든 `git-760a534`, CPU 실험은 `v0.2`다. 12/12~13에 F3 워커 VM 종료(기본 → `--spread` → `--toleration-seconds 30`), 재시험(F6 180초 중단, F1 큰 모델 CPU·GPU), 정상 실행 시나리오와 재현성(`scripts/verify/scenario-test.sh`), 배치 처리(`scripts/verify/infer-bench.sh`), 자동 배포 2회째(`scripts/verify/cicd-e2e-test.sh`)를 실행했다([`fault-week15-summary-20261213.md`](labs/fault-week15-summary-20261213.md)). 실험마다 승인을 받고 명령 줄 그대로 실행했다. 아래 표의 "사전 시험"은 앞선 주차에 해 본 같은 종류의 측정이다.
 
 기록 방식: 스크립트가 실험마다 `docs/labs/fault-<실험>-<날짜시각>.md`를 만들어 명령 줄, 측정값, PASS/FAIL 판정, 실험 뒤 되돌리기 확인(실험용 네임스페이스가 사라졌는지, 노드 4개 Ready, MySQL·레지스트리 1/1)을 남긴다. 이미지 태그와 모델 작업 번호도 적는다(git 커밋과 values 파일은 아직 적지 않았다). Prometheus 쿼리 결과를 보조 근거로 붙였다. Grafana 화면은 11/23 실험부터 실험마다 한 장씩 저장했다(`docs/labs/fault-*-dashboard*.png` 11/23 6장, 12/12~13 5장, 시간 범위는 각 보고서와 요약에 있다). 11/22 실험의 화면은 없다.
 
@@ -677,7 +677,7 @@ CI/CD, 모니터링, 자원 사용은 위 6.1과 3.7, 3.8, 2.1에 채웠다.
 
 | 한계 | 내용 | 영향·근거 |
 |---|---|---|
-| 단일 물리 호스트 | VM 3대와 gpu-host가 한 데스크톱(32 GB) 위에 있다. 호스트 OS 재부팅, 절전, 커널 업데이트가 4노드를 동시에 멈춘다 | 노드 중단 실험은 VM 한 대를 끄는 것으로 한정되고, 호스트 전체 장애나 노드 사이 네트워크 분리는 재현하지 못한다. 실제로 10/15~10/30에 커널 업데이트로 VMware 모듈이 빠져 클러스터가 멈췄고(`docs/progress-week08.md`), 11/20에 커널 7.0.0-43에서 다시 모듈이 없어 기동하지 못했다. 11/22에 사용자가 콘솔에서 모듈을 다시 빌드해 복구했다. 12/12에도 커널 7.0.0-44에서 같은 일이 있었고, 다음 커널(7.0.0-48)용은 `scripts/vmware-modules.sh --install`로 미리 만들어 두어 재부팅 뒤 바로 썼다 |
+| 단일 물리 호스트 | VM 3대와 gpu-host가 한 데스크톱(32 GB) 위에 있다. 호스트 OS 재부팅, 절전, 커널 업데이트가 4노드를 동시에 멈춘다 | 노드 중단 실험은 VM 한 대를 끄는 것으로 한정되고, 호스트 전체 장애나 노드 사이 네트워크 분리는 재현하지 못한다. 실제로 10/15~10/30에 커널 업데이트로 VMware 모듈이 빠져 클러스터가 멈췄고(`docs/progress-week08.md`), 11/20에 커널 7.0.0-43에서 다시 모듈이 없어 기동하지 못했다. 11/22에 사용자가 콘솔에서 모듈을 다시 빌드해 복구했다. 12/12에도 커널 7.0.0-44에서 같은 일이 있었고, 다음 커널(7.0.0-48)용은 `scripts/provision/vmware-modules.sh --install`로 미리 만들어 두어 재부팅 뒤 바로 썼다 |
 | 호스트 도구의 불안정 | Workstation 커널 모듈은 커널 업데이트 때 자동으로 다시 빌드되지 않는다. 복구는 sudo가 필요한 콘솔 작업이라 사용자가 해야 한다. vmrest는 사용자 프로세스라 재부팅하면 멈춘다. provider 2.0.1은 VM 설정을 바꿀 때마다 강제 전원 차단을 한다 | 인계서 14장 위험 1, 3, 11 |
 | 기준 ISO 고정 | 11/20 `entry.sh`가 2/9단계(ISO 확인)에서 멈췄다. 고정해 둔 Rocky 9.8 ISO가 공식 경로의 CHECKSUM에서 빠졌다(9.9로 교체). 11/22에 CHECKSUM과 서명을 보관 경로(vault)에서 읽게 바꿔 풀었다(서명 키 지문, `gpgv`, 고정 SHA-256 확인은 그대로) | 처음부터 다시 구축할 때의 ISO 확인이 보관 경로에 의존하게 됐다. 골든 이미지가 이미 있으면 빌드는 필요 없다 ([`plan-week11-capacity.md`](plan-week11-capacity.md) 2.1절) |
 | GPU 1장 | 학습과 추론이 GPU를 동시에 쓸 수 없다. 두 번째 GPU 파드는 Pending이다. 24 GB VRAM을 데스크톱의 다른 GPU 사용(게임 등)과도 나눈다. 모니터링의 GPU 값도 쉬는 동안 흔들린다(사용률 최대 16%, 전력 최대 133 W). 12/13에는 데스크톱의 로컬 CUDA 프로그램이 VRAM 22.8 GB를 쥐고 있어 남은 VRAM이 약 0.4 GB였다. 쿠버네티스는 이 사용량을 모르므로 GPU 파드를 그대로 띄운다. 그래서 GPU 파드를 띄우는 스크립트가 먼저 남은 VRAM을 확인하고 모자라면 멈추게 했다(`gpu_vram_guard`, 기본 4 GiB) | `k3s-lab` 2절, `docs/gpu-host-join-prep.md`, [`monitoring-20261122-1654.md`](labs/monitoring-20261122-1654.md) 9.3절 |
@@ -689,8 +689,8 @@ CI/CD, 모니터링, 자원 사용은 위 6.1과 3.7, 3.8, 2.1에 채웠다.
 | 노드 장애 대응 지연 | 기본 toleration 300초 때문에 파드 이동까지 약 6분(354.8초) 걸렸고, 노드가 돌아와도 자동 재균형이 없다. 실험 Deployment에서 30초로 줄이면 72.3초였지만, 플랫폼 구성요소(Argo CD, Gitea 등)의 `tolerationSeconds`는 바꾸지 않았다. Argo CD와 Gitea는 worker-cpu-2에만 뜰 수 있어 그 노드가 멈추면 CI/CD도 멈춘다 | `k3s-lab` 5절, [`fault-week15-summary-20261213.md`](labs/fault-week15-summary-20261213.md) 2절 |
 | 보안 | 레지스트리는 HTTP이고 인증이 없다(클러스터 내부 주소만). 작업 창구 `job.sh`는 kubeconfig를 가진 사용자만 쓸 수 있고, 그 밖의 사용자 인증·권한 구분은 없다. Terraform provider는 TLS 인증서를 검증하지 않는다(vmrest는 루프백 전용). Argo CD는 관리자 계정을 그대로 쓰고(SSO 없음) Jenkins·Argo CD·Grafana 화면은 클러스터 밖으로 열지 않는다(port-forward만) | 인계서 위험 4, [`infra/k8s/argocd/README.md`](../infra/k8s/argocd/README.md) 9절 |
 | 일부러 푼 격리 | Jenkins의 `gcc` 컨테이너 하나는 AppArmor `Unconfined`다(gpu-host의 기본 프로파일이 컨테이너 안 신호 전달을 막아서). node-exporter 파드 하나는 SELinux 라벨 `spc_t`다. 둘 다 다른 격리(seccomp, `privileged: false`, 읽기 전용 마운트 등)는 유지했다 | gpu-host의 다른 파드도 같은 AppArmor 제약을 받을 수 있다(`kill`, `timeout`, 셸 `trap` 정리 등). VM 노드(Rocky)는 AppArmor가 아니라 SELinux라 없을 것으로 보지만 확인하지 않았다. 호스트에 프로파일을 올리는 대안은 사용자 결정으로 남겼다 ([`jenkins-ci-20261122-1658.md`](labs/jenkins-ci-20261122-1658.md) 8절, [`infra/k8s/monitoring/README.md`](../infra/k8s/monitoring/README.md)) |
-| CI/CD의 한계 | 코드 커밋 뒤 0~60초(Jenkins 폴링)에 Argo CD의 30초 확인 주기가 더해진다. 봇 커밋마다 건너뛴 빌드가 하나 생긴다. 작업 폴더 스냅샷 시험 경로(`scripts/jenkins-run.sh`)는 `--source-dir`에 최상위 폴더가 없으면 메시지 없이 멈춘다. 각 경로를 한 번씩만 재서 분산을 모른다 | 3.7절, [`cicd-e2e-20261122-2141.md`](labs/cicd-e2e-20261122-2141.md) 14절 |
-| 알려진 결함 | `apps/train/train.py`는 이미 DONE인 작업 번호에 다른 `model_version`을 주면 버전 충돌 검사보다 "already DONE" 검사가 먼저라서 오류 없이 종료 코드 0으로 끝난다. 새 버전의 모델은 만들어지지 않았는데 Job은 성공으로 보인다. `scripts/job.sh submit`은 DB가 없을 때 종료 코드 1로 실패하지만, 약 120초 멈추고(`kubectl exec` 대기 60초 × 2) 등록 실패를 "이미 있는 작업"으로 잘못 알린다 | 어느 쪽으로 고칠지는 작업 DB 설계가 정할 일이라 고치지 않았다 ([`jenkins-ci-20261122-1658.md`](labs/jenkins-ci-20261122-1658.md) 9절, [`fault-mysql-down-20261123-0351.md`](labs/fault-mysql-down-20261123-0351.md)) |
+| CI/CD의 한계 | 코드 커밋 뒤 0~60초(Jenkins 폴링)에 Argo CD의 30초 확인 주기가 더해진다. 봇 커밋마다 건너뛴 빌드가 하나 생긴다. 작업 폴더 스냅샷 시험 경로(`scripts/cicd/jenkins-run.sh`)는 `--source-dir`에 최상위 폴더가 없으면 메시지 없이 멈춘다. 각 경로를 한 번씩만 재서 분산을 모른다 | 3.7절, [`cicd-e2e-20261122-2141.md`](labs/cicd-e2e-20261122-2141.md) 14절 |
+| 알려진 결함 | `apps/train/train.py`는 이미 DONE인 작업 번호에 다른 `model_version`을 주면 버전 충돌 검사보다 "already DONE" 검사가 먼저라서 오류 없이 종료 코드 0으로 끝난다. 새 버전의 모델은 만들어지지 않았는데 Job은 성공으로 보인다. `scripts/workload/job.sh submit`은 DB가 없을 때 종료 코드 1로 실패하지만, 약 120초 멈추고(`kubectl exec` 대기 60초 × 2) 등록 실패를 "이미 있는 작업"으로 잘못 알린다 | 어느 쪽으로 고칠지는 작업 DB 설계가 정할 일이라 고치지 않았다 ([`jenkins-ci-20261122-1658.md`](labs/jenkins-ci-20261122-1658.md) 9절, [`fault-mysql-down-20261123-0351.md`](labs/fault-mysql-down-20261123-0351.md)) |
 | 워크로드의 현실성 | 학습은 합성 데이터 또는 업로드한 표 데이터와 작은 MLP, 추론 입력은 64개 숫자다. 연구실의 실제 모델·데이터셋으로는 검증하지 않았다 | 교체 지점(`datasets.py`)만 만들어 두었다 |
 | 측정의 한계 | 부하 도구가 curl이고 모든 값이 1회 실행 결과다. "동시 N개"는 설정값이고 실제 연결은 더 적었다(F7에서 150 → 25, 모니터링 과부하에서 300 → 229). 큐 길이 게이지는 5초 수집이라 짧은 포화를 놓치고, Prometheus `increase()`는 어림값이다. 지연 p50/p95는 첫 버킷(≤ 0.5 ms) 안의 보간 값이다. 큰 모델에서도 전체 시간이 1.2초 밑으로 줄지 않는 것은 클라이언트 쪽 한계로 설명했다 | `docs/progress-week09.md`, [`fault-overload-20261122-1943.md`](labs/fault-overload-20261122-1943.md) 5.2절, [`monitoring-20261122-1654.md`](labs/monitoring-20261122-1654.md) 9.3절 |
 | 검증 실험의 범위 | F1 CPU force(3회)와 자동 배포(2회) 말고는 1회씩 쟀다. F3에서 분산 배치와 짧은 toleration을 함께 쓴 경우는 재지 않았다(한 번에 한 가지 원칙). 11/22 실험(F1·F7·F8 CPU)은 Grafana 화면이 없다. 다중 파드 분배는 API 대역(whoami)으로 쟀다 | 5절, [`fault-week14-summary-20261123.md`](labs/fault-week14-summary-20261123.md) 2·4절, [`fault-week15-summary-20261213.md`](labs/fault-week15-summary-20261213.md) 3·5절 |

@@ -374,7 +374,7 @@ text { font-family: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD 
 <g filter="url(#shadow)"><rect x="1333" y="1615" width="300" height="100" rx="14" fill="#0f2238" stroke="#35c4ff" stroke-opacity=".85" stroke-width="1.8"/></g>
 <circle cx="1357" cy="1641" r="13" fill="#35c4ff"/><text x="1357" y="1647" text-anchor="middle" style="fill:#0b1020;font-size:14px;font-weight:800">4</text>
 <text x="1379" y="1647" class="ct" style="font-size:17.5px">실행 권한</text>
-<text x="1349" y="1673" class="cl" style="font-size:14.5px">scripts/ 바로 아래 +x</text>
+<text x="1349" y="1673" class="cl" style="font-size:14.5px">scripts/&lt;역할&gt;/ 아래 +x</text>
 <text x="1349" y="1694" class="cl" style="font-size:14.5px">(lib/ 는 제외)</text>
 <path d="M1635 1665 L1655 1665" stroke="#35c4ff" stroke-width="9" opacity=".32" filter="url(#blur)" fill="none" stroke-linejoin="round"/>
 <path class="flow" d="M1635 1665 L1655 1665" stroke="#35c4ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-35c4ff)"/>

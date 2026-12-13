@@ -8,6 +8,6 @@ terraform {
     }
   }
 
-  # State stays outside the repository; scripts/tf.sh supplies the path with -backend-config.
+  # State stays outside the repository; scripts/provision/tf.sh supplies the path with -backend-config.
   backend "local" {}
 }
