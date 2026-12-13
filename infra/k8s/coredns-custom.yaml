@@ -7,7 +7,7 @@
 # K3s' Corefile imports /etc/coredns/custom/*.server and reloads on change, so no CoreDNS restart is needed. The
 # ConfigMap is not part of K3s' own coredns manifest. Deployed by the Ansible role k3s_server, which copies this file
 # into the K3s server's auto-deploy directory (/var/lib/rancher/k3s/server/manifests/k3slab-coredns-custom.yaml).
-# Record: docs/labs/dns-localdomain-20261122-1625.md
+# Record: docs/labs/platform/dns.md
 #
 # [한국어 설명] 파드 resolv.conf의 search 끝에 붙는 localdomain(VM의 DHCP 도메인) 때문에, 점이 4개인 클러스터 이름이
 #   x.ns.svc.cluster.local.localdomain 으로 먼저 질의되고 상위 DNS(172.16.133.2)가 응답하지 않아 약 6초가 걸렸다.

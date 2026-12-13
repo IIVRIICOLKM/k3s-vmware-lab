@@ -1,6 +1,6 @@
 # 물리 GPU 호스트 합류와 해제
 
-[VM 3대 구축](vmware-iac-handoff.md)을 마친 뒤 **호스트 콘솔**에서 실행합니다. 플레이북이 관리자 권한으로 NVIDIA Container Toolkit과 K3s 에이전트를 설치하고 NetworkManager·방화벽 설정을 변경합니다.
+[VM 3대 구축](vmware.md)을 마친 뒤 **호스트 콘솔**에서 실행합니다. 플레이북이 관리자 권한으로 NVIDIA Container Toolkit과 K3s 에이전트를 설치하고 NetworkManager·방화벽 설정을 변경합니다.
 
 ## 합류
 
@@ -22,8 +22,8 @@ kubectl -n kube-system get pods -l name=nvidia-device-plugin-ds -o wide
 ```
 
 - 노드 4대가 `Ready`이고 `gpu-host`의 내부 IP가 `172.16.133.1`인지 확인합니다. GPU 할당 가능 수는 1이며 스모크 테스트에서 `nvidia-smi`와 클러스터 DNS 조회가 성공해야 합니다.
-- [노드 설정](../infra/ansible/inventories/lab/group_vars/gpu_nodes.yml)은 일반 파드 배치를 제한합니다. 서버 IP가 바뀌면 VM 구성을 갱신한 뒤 합류 절차를 반복합니다.
-- 통신에 문제가 있으면 vmnet8의 TCP 10250, UDP 8472와 파드·서비스 대역에 대한 [방화벽 규칙](../infra/ansible/roles/gpu_host_prep/tasks/main.yml)을 확인합니다.
+- [노드 설정](../../infra/ansible/inventories/lab/group_vars/gpu_nodes.yml)은 일반 파드 배치를 제한합니다. 서버 IP가 바뀌면 VM 구성을 갱신한 뒤 합류 절차를 반복합니다.
+- 통신에 문제가 있으면 vmnet8의 TCP 10250, UDP 8472와 파드·서비스 대역에 대한 [방화벽 규칙](../../infra/ansible/roles/gpu_host_prep/tasks/main.yml)을 확인합니다.
 - 데스크톱과 VRAM을 공유합니다. GPU 작업 시작 전 가용량 기준은 `K3SLAB_GPU_MIN_FREE_MIB`로 조정합니다. 기본값은 4096 MiB입니다.
 
 ## 합류 해제

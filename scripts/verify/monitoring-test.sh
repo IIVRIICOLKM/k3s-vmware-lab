@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verifies the monitoring stack (infra/k8s/monitoring) end to end and writes docs/labs/monitoring-<date>.md:
+# Verifies the monitoring stack (infra/k8s/monitoring) end to end and writes docs/labs/platform/runs/monitoring-<date>.md:
 # every scrape target is up, the metrics exist, Grafana has both data sources and the three dashboards without
 # anyone clicking, every dashboard query runs, the MySQL account is read-only, and - under inference load - the
 # inference metrics and the GPU metrics really change. Prints PASS/FAIL per check; exits 1 if any FAIL.
@@ -62,7 +62,7 @@ LOAD_JOB="monitoring-load"
 CHART="$REPO_ROOT/charts/k3slab-workload"
 KUBECONFIG_FILE="$LAB_SECRETS_DIR/kubeconfig"
 LOCAL_COPY="$LAB_SECRETS_DIR/monitoring.env"
-REPORT="$REPO_ROOT/docs/labs/monitoring-$(date +%Y%m%d-%H%M).md"
+REPORT="$REPO_ROOT/docs/labs/platform/runs/monitoring-$(date +%Y%m%d-%H%M).md"
 PASS=0
 FAIL=0
 GF_PID=""

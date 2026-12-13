@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verifies the training job contract on the GPU host (proposal slides 11 and 15): a training pod that is deleted in
 # the middle of a run is retried by its Job and resumes from the last checkpoint, the run finishes on the GPU with an
-# exported model, and a second request with the same job id is not trained again. Report: docs/labs/train-resume-<date>.md
+# exported model, and a second request with the same job id is not trained again. Report: docs/labs/workload/runs/train-resume-<date>.md
 # Usage: scripts/verify/train-resume-test.sh [job-id] [image-tag]   (defaults: resume-<MMDDHHMM>, the tag in values-train.yaml)
 #
 # [한국어 설명] 학습 Job의 약속을 gpu-host에서 실제로 확인하고 보고서로 남긴다 (제안서 11·15번).
@@ -31,7 +31,7 @@ RELEASE="train-$JOB_ID"
 JOB="train-$JOB_ID"
 CKPT_DIR="/var/lib/k3slab/checkpoints/$JOB_ID"
 KUBECONFIG_FILE="$LAB_SECRETS_DIR/kubeconfig"
-REPORT="$REPO_ROOT/docs/labs/train-resume-$(date +%Y%m%d-%H%M).md"
+REPORT="$REPO_ROOT/docs/labs/workload/runs/train-resume-$(date +%Y%m%d-%H%M).md"
 PASS=0
 FAIL=0
 mkdir -p "$(dirname "$REPORT")"

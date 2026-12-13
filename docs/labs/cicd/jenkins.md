@@ -1,6 +1,6 @@
 # Jenkins 이미지 빌드와 실패 차단
 
-2026-11-22 · 42개 항목 통과 · [운영 방법](../../infra/k8s/jenkins/README.md) · [전체 로그와 재시도 내역](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/labs/jenkins-ci-20261122-1658.md)
+2026-11-22 · 42개 항목 통과 · [운영 방법](../../../infra/k8s/jenkins/README.md) · [전체 로그와 재시도 내역](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/labs/jenkins-ci-20261122-1658.md)
 
 | 빌드 | 조건 | 결과 |
 |---|---|---|
@@ -15,4 +15,4 @@
 - `gpu-host`의 기본 AppArmor 설정에서 신호 전달 문제가 발생해 `gcc` 컨테이너에만 `Unconfined`를 적용했습니다.
 - `worker-cpu-1` 메모리는 시험 시작 시 2,103 MiB, 종료 직후 2,150 MiB였습니다.
 
-[배포까지 연결한 시험](cicd-e2e-20261122-2141.md)
+[배포까지 연결한 시험](end-to-end.md)

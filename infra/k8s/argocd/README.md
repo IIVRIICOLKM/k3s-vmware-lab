@@ -4,7 +4,7 @@ Git에 적힌 배포 상태(Helm 차트 + values)를 Argo CD가 클러스터와 
 (`charts/k3slab-workload`, `kind: infer`). Git에서 값을 바꾸면 새 리비전이 배포되고, 손으로 바꾼 값은 되돌려진다.
 
 > 상태: 2026-11-22 클러스터에 배포하고 `scripts/verify/argocd-test.sh`로 확인했다. **PASS 23, FAIL 0**
-> (sync, self-heal, 새 리비전, rollback 모두 통과). 보고서: `docs/labs/argocd-20261122-1612.md`. Argo CD와 Gitea는 켜 두었고, 추론 파드(GPU)는 내렸다.
+> (sync, self-heal, 새 리비전, rollback 모두 통과). 보고서: [Argo CD 시험](../../../docs/labs/cicd/argocd.md). Argo CD와 Gitea는 켜 두었고, 추론 파드(GPU)는 내렸다.
 
 ## 1. 파일
 
@@ -123,13 +123,13 @@ GPU 한 장 때문에 생기는 일: 차트가 GPU 파드에는 `maxSurge: 0`(�
 | 정리 | Application 삭제로 추론 파드 0개, gpu-host GPU 할당 0 |
 
 참고: `repoURL`이 점 4개짜리 긴 서비스 이름이라 클러스터 DNS 검색 도메인 문제로 첫 sync와 새 리비전 시간에 약 10초 지연이 들어 있을 수 있다고 적었다.
-**DNS 수정 뒤 다시 쟀다** (CICD_연결 시험, `docs/labs/cicd-e2e-20261122-2141.md` 6절, 각각 한 번 잰 값): 처음 sync(Application 생성 → Synced + Healthy, 이미지가 노드에 있을 때)는 21초 → **3.9초**.
+**DNS 수정 뒤 다시 쟀다** (CICD_연결 시험, [자동 배포 시험](../../../docs/labs/cicd/end-to-end.md) 6절, 각각 한 번 잰 값): 처음 sync(Application 생성 → Synced + Healthy, 이미지가 노드에 있을 때)는 21초 → **3.9초**.
 새 리비전(값 커밋 → 새 파드 Ready)은 55초 → 성공 경로 25.7초, 되돌림 경로 9.5초. 새 리비전 쪽에는 Argo CD의 30초 확인 주기에서 오는 0~30초의 우연이 들어 있어서 전부를 DNS 탓으로 돌릴 수는 없다. 매니페스트는 바꾸지 않았다.
 
 ## 7. "CICD_연결": Jenkins가 만든 이미지 태그를 넣는 곳
 
 > 연결은 끝났다. Jenkins의 배포 값 단계가 아래 `image.tag` 한 줄을 새 태그로 커밋한다(`scripts/cicd/cicd-set-tag.sh`). 전체 흐름·결정·시험 결과는
-> `infra/k8s/jenkins/README.md` "코드 변경에서 배포까지"와 `docs/labs/cicd-e2e-*.md`에 있다. 아래는 이 파일 쪽에서 알아 둘 것이다.
+> `infra/k8s/jenkins/README.md` "코드 변경에서 배포까지"와 `docs/labs/cicd/runs/cicd-e2e-*.md`에 있다. 아래는 이 파일 쪽에서 알아 둘 것이다.
 > - 이 파일의 `image.tag`는 이제 **CI가 쓰는 값**이다. 사람이 `scripts/cicd/argocd-source.sh push`로 `charts/` 전체를 올리면 작업 폴더의 옛 태그가 CI가 넣은 태그를 되돌린다.
 >   CI가 돌기 시작한 뒤에는 `push` 대신 `tree <폴더> <메시지> <경로>... --keep charts/k3slab-workload/values-infer-argocd.yaml`을 쓴다(그 파일만 저장소 것을 그대로 둔다).
 > - 이 파일만 바뀐 커밋은 Jenkins가 폴링에서 제외한다(그래서 태그 커밋이 다시 빌드를 부르지 않는다). 사람이 이 파일을 고쳐도(예: `replicas: 0`으로 GPU 놓기) 빌드는 돌지 않는다.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds a container image inside the cluster with Kaniko and pushes it to the in-cluster registry
 # (infra/k8s/registry.yaml). The build context is shipped as a ConfigMap, so no host Docker daemon is needed.
-# Tags are immutable: an existing tag is never rebuilt. Each build is recorded in docs/image-builds.md.
+# Tags are immutable: an existing tag is never rebuilt. Each build is recorded in docs/operations/image-builds.md.
 # Usage: scripts/workload/image-build.sh <context-dir> <image-name> <tag>   e.g. scripts/workload/image-build.sh apps/train train-worker v0.1
 #
 # [한국어 설명] 클러스터 안에서 Kaniko로 컨테이너 이미지를 빌드하고 클러스터 내부 레지스트리에 push한다.
@@ -10,7 +10,7 @@
 #   - 빌드는 gpu-host에서 한다. CUDA 베이스 이미지를 풀면 약 8GB라 VM 디스크(40GB)보다 호스트가 낫다.
 #     그래서 빌드 Job은 gpu-host의 nvidia.com/gpu taint를 견디도록(toleration) 만든다.
 #   - 태그는 불변: 레지스트리에 이미 있는 태그면 빌드하지 않고 멈춘다(새 태그를 쓴다).
-#   - 빌드마다 docs/image-builds.md에 한 줄 기록: 시각 · 이미지:태그 · digest · git 커밋 · 빌드 폴더 해시
+#   - 빌드마다 docs/operations/image-builds.md에 한 줄 기록: 시각 · 이미지:태그 · digest · git 커밋 · 빌드 폴더 해시
 #     (제안서 9번: Dockerfile·이미지 태그·values를 한 묶음으로 남긴다)
 #   [인자] 빌드 폴더(하위 폴더 없이 파일만, 합계 900KB 이하 — ConfigMap 한도 1MiB), 이미지 이름, 태그
 #   [로그] ~/.local/state/k3s-vmware-lab/logs/image-build-<이름>-<태그>.log
@@ -55,7 +55,7 @@ CM="build-ctx-$NAME"
 DEST="$REGISTRY_NAME/$NAME:$TAG"
 mkdir -p "$LAB_LOG_DIR"
 LOG="$LAB_LOG_DIR/image-build-$NAME-$TAG.log"
-RECORD="$REPO_ROOT/docs/image-builds.md"
+RECORD="$REPO_ROOT/docs/operations/image-builds.md"
 
 # k [kubectl 인자...] : 이 클러스터용 kubectl (K3S_CONFIG_FILE=/dev/null은 k3s 링크의 권한 경고 제거)
 k() { K3S_CONFIG_FILE=/dev/null KUBECONFIG="$KUBECONFIG_FILE" kubectl "$@"; }

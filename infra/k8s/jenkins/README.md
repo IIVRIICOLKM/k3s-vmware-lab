@@ -14,11 +14,11 @@
 | `scripts/platform/jenkins-deploy.sh` | 설치 (`--render`는 클러스터 없이 하는 점검) |
 | `scripts/cicd/jenkins-run.sh` | 파이프라인 한 번 실행 (작업 폴더 스냅샷 또는 Gitea main) |
 | `scripts/cicd/jenkins-check.sh` | Jenkins와 같은 검사를 이 컴퓨터에서 클러스터 없이 실행 |
-| `scripts/verify/jenkins-ci-test.sh` | 클러스터 위 전체 시험과 보고서 (`docs/labs/jenkins-ci-*.md`) |
+| `scripts/verify/jenkins-ci-test.sh` | 클러스터 위 전체 시험과 보고서 (`docs/labs/cicd/runs/jenkins-ci-*.md`) |
 | `scripts/jenkins-stage-{cpp,python,shell,helm}.sh` | 검사 단계 본체 (Jenkinsfile과 `jenkins-check.sh`가 같은 파일을 부른다) |
 | `scripts/cicd/jenkins-registry.sh`, `scripts/cicd/jenkins-record.sh` | 이미지 태그 조회, 결과 기록 (이미지 단계가 쓴다) |
 | `scripts/cicd/cicd-set-tag.sh` | 배포 값 파일의 `image.tag`를 새 태그로 바꿔 Gitea에 커밋·push (배포 값 단계가 쓴다) |
-| `scripts/verify/cicd-e2e-test.sh` | 코드 커밋 → 배포까지 한 번에 시험하고 단계별 시간을 재는 스크립트 (`docs/labs/cicd-e2e-*.md`) |
+| `scripts/verify/cicd-e2e-test.sh` | 코드 커밋 → 배포까지 한 번에 시험하고 단계별 시간을 재는 스크립트 (`docs/labs/cicd/runs/cicd-e2e-*.md`) |
 | `scripts/cicd/argocd-source.sh` (`ci-init`, `tree`, `log`, `show`) | Jenkins용 Gitea 계정·토큰 만들기, 코드를 Gitea에 올리기·읽기 |
 
 ## 설치 방법을 고른 이유
@@ -90,7 +90,7 @@ scripts/cicd/jenkins-check.sh                      # cpp, python, shell, helm (p
 scripts/platform/jenkins-deploy.sh
 scripts/cicd/jenkins-run.sh                        # 이 작업 폴더의 스냅샷으로 시험용 작업 k3slab-ci-local 실행
 scripts/cicd/jenkins-run.sh --git                  # 운영 작업 k3slab-ci (GitHub develop)
-scripts/verify/jenkins-ci-test.sh                    # 성공·재실행·일부러 실패·메모리를 확인하고 docs/labs/jenkins-ci-*.md에 기록
+scripts/verify/jenkins-ci-test.sh                    # 성공·재실행·일부러 실패·메모리를 확인하고 docs/labs/cicd/runs/jenkins-ci-*.md에 기록
 
 # 화면 보기
 kubectl -n ci port-forward svc/jenkins 8080:8080     # http://127.0.0.1:8080 (admin / jenkins.env의 비밀번호)
@@ -142,9 +142,9 @@ kubectl -n ci port-forward svc/jenkins 8080:8080     # http://127.0.0.1:8080 (ad
 
 ## 코드 변경에서 배포까지 (CICD_연결, 11주차: 제안서 12–13주 몫을 앞당겨 진행)
 
-코드를 Gitea에 커밋하면 사람 손 없이 새 파드가 뜬다. 시험·시간표·p50/p95는 `docs/labs/cicd-e2e-*.md`(`scripts/verify/cicd-e2e-test.sh`)에 있다.
+코드를 Gitea에 커밋하면 사람 손 없이 새 파드가 뜬다. 시험·시간표·p50/p95는 `docs/labs/cicd/runs/cicd-e2e-*.md`(`scripts/verify/cicd-e2e-test.sh`)에 있다.
 
-> 상태: 2026-11-22 클러스터에서 `scripts/verify/cicd-e2e-test.sh`로 확인했다. **PASS 62, FAIL 0** (보고서 `docs/labs/cicd-e2e-20261122-2141.md`).
+> 상태: 2026-11-22 클러스터에서 `scripts/verify/cicd-e2e-test.sh`로 확인했다. **PASS 62, FAIL 0** (보고서 [자동 배포 시험](../../../docs/labs/cicd/end-to-end.md)).
 > 지연 히스토그램 커밋 하나가 커밋부터 새 digest 확인까지 **320초**(폴링 대기 64초 포함, 이미지 단계 170초가 가장 길다)에 새 파드로 배포됐다.
 > 단위 시험이 실패하는 커밋은 C++ 단계에서 멈춰 이미지·태그 커밋·배포가 없었고 기존 파드는 그대로였다. 그 커밋을 revert하면 같은 파이프라인이 243초에 다시 배포했다.
 

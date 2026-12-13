@@ -3,7 +3,7 @@
 # Git, a hand-made change is reverted (self-heal), a values commit becomes a new deployed revision, and the previous
 # revision can be restored (rollback). Starts ONE inference pod on the GPU and removes it at the end.
 # Usage: scripts/verify/argocd-test.sh [--keep]    (--keep leaves the Application and its GPU pod running)
-# Needs: scripts/platform/argocd-deploy.sh up done. Report: docs/labs/argocd-<date>.md
+# Needs: scripts/platform/argocd-deploy.sh up done. Report: docs/labs/cicd/runs/argocd-<date>.md
 #
 # [한국어 설명] Argo CD가 "Git에 적힌 상태 = 클러스터 상태"를 지키는지 실제로 확인하고 보고서로 남긴다.
 #   ① 처음 동기화  : Application을 만들면 추론 파드가 gpu-host에서 Ready가 되고 응답하는지
@@ -35,7 +35,7 @@ VALUES_FILE="charts/k3slab-workload/values-infer-argocd.yaml"
 DEPLOY_SH="$REPO_ROOT/scripts/platform/argocd-deploy.sh"
 SOURCE_SH="$REPO_ROOT/scripts/cicd/argocd-source.sh"
 KUBECONFIG_FILE="$LAB_SECRETS_DIR/kubeconfig"
-REPORT="$REPO_ROOT/docs/labs/argocd-$(date +%Y%m%d-%H%M).md"
+REPORT="$REPO_ROOT/docs/labs/cicd/runs/argocd-$(date +%Y%m%d-%H%M).md"
 PASS=0
 FAIL=0
 APP_STARTED=0

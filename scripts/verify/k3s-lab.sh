@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Runs the five K3s lab exercises from the research proposal (slide 8) against the live cluster and writes the
-# commands, outputs, timings and PASS/FAIL checks to docs/labs/k3s-lab-<date>.md.
+# commands, outputs, timings and PASS/FAIL checks to docs/labs/platform/runs/k3s-lab-<date>.md.
 #   1 node join   2 work placement (GPU taint)   3 replica scaling   4 pod restart   5 node stop (worker-cpu-2)
 # Lab 5 hard-stops a VM and runs scripts/provision/entry.sh to bring it back; skip it with --skip-node-stop.
 # Usage: scripts/verify/k3s-lab.sh [--skip-node-stop] [--keep]   (--keep leaves the k3slab-lab namespace for inspection)
 #
 # [한국어 설명] 제안서 8번 슬라이드의 K3s 실습 5개를 실제 클러스터에서 실행하고, 명령·출력·걸린 시간·판정을
-#   docs/labs/k3s-lab-<날짜시각>.md 보고서로 남긴다. 실습용 매니페스트는 infra/k8s/labs/에 있다.
+#   docs/labs/platform/runs/k3s-lab-<날짜시각>.md 보고서로 남긴다. 실습용 매니페스트는 infra/k8s/labs/에 있다.
 #   1 노드 조인      : 4대가 모두 Ready인지
 #   2 작업 배치      : gpu-host에 taint를 걸고, GPU 파드는 gpu-host에만, 일반 파드는 VM에만 뜨는지
 #                      GPU가 1개뿐이라 두 번째 GPU 파드는 Pending이 되는지 (가장 부족한 자원이 배치 기준)
@@ -45,7 +45,7 @@ LABS="$REPO_ROOT/infra/k8s/labs"
 STOP_NODE="worker-cpu-2"
 GPU_TAINT="nvidia.com/gpu=present:NoSchedule"
 KUBECONFIG_FILE="$LAB_SECRETS_DIR/kubeconfig"
-REPORT_DIR="$REPO_ROOT/docs/labs"
+REPORT_DIR="$REPO_ROOT/docs/labs/platform/runs"
 REPORT="$REPORT_DIR/k3s-lab-$(date +%Y%m%d-%H%M).md"
 PASS=0
 FAIL=0

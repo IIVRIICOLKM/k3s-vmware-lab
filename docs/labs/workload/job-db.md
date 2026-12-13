@@ -1,6 +1,6 @@
 # MySQL 작업 상태와 재개
 
-2026-11-07 · 18개 항목 통과 · [시험 스크립트](../../scripts/verify/job-db-test.sh) · [전체 로그](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/labs/job-db-20261107-1258.md)
+2026-11-07 · 18개 항목 통과 · [시험 스크립트](../../../scripts/verify/job-db-test.sh) · [전체 로그](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/labs/job-db-20261107-1258.md)
 
 | 단계 | 확인한 동작 |
 |---|---|
@@ -14,4 +14,4 @@ DB가 멈춘 사이에도 학습은 에폭 3에서 5까지 진행했습니다. �
 
 완료한 작업 번호로 다시 요청해도 새 파드는 생성되지 않았습니다. 없는 데이터 파일은 재시도 없이 FAILED로 끝났고, 업로드한 `.npz`로 학습한 모델은 추론 요청에 클래스와 버전을 반환했습니다.
 
-[신규 등록과 기존 추론에 미친 영향](faults.md)
+[신규 등록과 기존 추론에 미친 영향](../faults/results.md)

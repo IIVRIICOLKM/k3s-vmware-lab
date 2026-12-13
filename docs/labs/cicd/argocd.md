@@ -1,6 +1,6 @@
 # Argo CD 동기화와 롤백
 
-2026-11-22 · 23개 항목 통과 · [운영 방법](../../infra/k8s/argocd/README.md) · [전체 로그](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/labs/argocd-20261122-1612.md)
+2026-11-22 · 23개 항목 통과 · [운영 방법](../../../infra/k8s/argocd/README.md) · [전체 로그](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/labs/argocd-20261122-1612.md)
 
 | 동작 | 소요 시간 |
 |---|---:|
@@ -14,4 +14,4 @@
 
 측정 시 Argo CD 파드 4개는 226 MiB, Gitea는 109 MiB를 사용했습니다. 시험 후 Application 삭제와 GPU 반납을 확인했습니다.
 
-[DNS 수정 후 재측정](cicd-e2e-20261122-2141.md)
+[DNS 수정 후 재측정](end-to-end.md)

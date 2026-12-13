@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Final verification of the proposal's normal-run scenarios (slide 14 ①) and reproducibility (slide 15) on the live
 # cluster: the whole user flow through scripts/workload/job.sh, 300 requests spread over three API pods, and the same template
-# and tag run twice. Batch 1 vs 8 is measured by scripts/verify/infer-bench.sh. Report: docs/labs/scenario-<date>.md
+# and tag run twice. Batch 1 vs 8 is measured by scripts/verify/infer-bench.sh. Report: docs/labs/workload/runs/scenario-<date>.md
 # Usage: scripts/verify/scenario-test.sh [id-prefix]   (default: sc-<MMDDHHMM>; needs mysql, registry and the images)
 #
 # [한국어 설명] 제안서 14번 "정상 실행 시나리오"와 15번 "재현성"을 최종 검증하고 보고서로 남긴다.
@@ -30,7 +30,7 @@ REP_B="$P-rep-b"
 NS=k3slab-scenario
 JOBSH="$REPO_ROOT/scripts/workload/job.sh"
 KUBECONFIG_FILE="$LAB_SECRETS_DIR/kubeconfig"
-REPORT="$REPO_ROOT/docs/labs/scenario-$(date +%Y%m%d-%H%M).md"
+REPORT="$REPO_ROOT/docs/labs/workload/runs/scenario-$(date +%Y%m%d-%H%M).md"
 CKPT_ROOT=/var/lib/k3slab/checkpoints
 TRAIN_ARGS=(--epochs 3 --epoch-sleep 1)
 PASS=0
@@ -194,7 +194,7 @@ fi
 block "scripts/workload/job.sh list 6" "$("$JOBSH" list 6 2>&1)"
 
 md "" "## 결과 요약" "" "PASS $PASS, FAIL $FAIL" ""
-md "- 배치 1 vs 8은 같은 날 \`scripts/verify/infer-bench.sh\` 보고서(\`docs/labs/infer-bench-*.md\`)를 본다."
+md "- 배치 1 vs 8은 같은 날 \`scripts/verify/infer-bench.sh\` 보고서(\`docs/labs/workload/runs/infer-bench-*.md\`)를 본다."
 md "- DB 행과 체크포인트 폴더(\`$FLOW\`, \`$REP_A\`, \`$REP_B\`)는 증거로 남긴다. Helm 학습 릴리스는 남아 있다(다른 학습 작업과 같다)."
 log "scenario test: PASS $PASS, FAIL $FAIL (prefix $P, report: $REPORT)"
 ((FAIL == 0))
