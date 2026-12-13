@@ -1,6 +1,6 @@
 # 이미지 빌드 기록
 
-[빌드 스크립트](../scripts/workload/image-build.sh)가 새 이미지를 표에 추가합니다. [삭제된 학습 이미지 v0.1·v0.2 이력](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/image-builds.md)
+[빌드 스크립트](../../scripts/workload/image-build.sh)가 새 이미지를 표에 추가합니다. [삭제된 학습 이미지 v0.1·v0.2 이력](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/image-builds.md)
 
 | 시각 | 이미지 | digest | git 커밋 | 빌드 폴더 | 폴더 해시 |
 |---|---|---|---|---|---|

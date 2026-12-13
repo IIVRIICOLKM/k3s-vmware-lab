@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Benchmarks the C++ inference worker (apps/infer) inside the cluster, as in the proposal's verification plan
 # (slide 14): batch size 1 vs 8 with the same request count, and an overload that must be rejected (HTTP 429)
-# rather than delayed. Results go to docs/labs/infer-bench-<date>.md.
+# rather than delayed. Results go to docs/labs/workload/runs/infer-bench-<date>.md.
 # Usage: scripts/verify/infer-bench.sh <model-job-id> [image-tag]   (the training job's exported model.k3sm is served)
 #
 # [한국어 설명] C++ 추론 워커를 클러스터 안에서 시험하고 결과를 보고서로 남긴다 (제안서 14번 검증 계획).
@@ -27,7 +27,7 @@ TAG=${2:-v0.2}
 RELEASE="infer-bench"
 CHART="$REPO_ROOT/charts/k3slab-workload"
 KUBECONFIG_FILE="$LAB_SECRETS_DIR/kubeconfig"
-REPORT="$REPO_ROOT/docs/labs/infer-bench-$(date +%Y%m%d-%H%M).md"
+REPORT="$REPO_ROOT/docs/labs/workload/runs/infer-bench-$(date +%Y%m%d-%H%M).md"
 mkdir -p "$(dirname "$REPORT")"
 
 # k / h : 이 클러스터용 kubectl·helm (K3S_CONFIG_FILE=/dev/null은 k3s 링크의 권한 경고 제거)

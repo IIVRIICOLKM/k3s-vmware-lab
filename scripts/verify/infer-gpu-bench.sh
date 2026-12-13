@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compares the inference worker's CPU and GPU (CUDA) paths with the same requests (week 9 report: "같은 벤치마크로
 # CPU 결과와 비교"): for each model, 400 requests at concurrency 100 with MAX_BATCH 8, WORK_MS 0, once with
-# DEVICE=cpu (no GPU requested) and once with DEVICE=cuda (one GPU). Results go to docs/labs/infer-gpu-bench-<date>.md.
+# DEVICE=cpu (no GPU requested) and once with DEVICE=cuda (one GPU). Results go to docs/labs/workload/runs/infer-gpu-bench-<date>.md.
 # Usage: scripts/verify/infer-gpu-bench.sh <small-model-job-id> <large-model-job-id> [image-tag]
 #
 # [한국어 설명] 추론 워커의 CPU 경로와 GPU(CUDA) 경로를 같은 요청으로 비교하고 결과를 보고서로 남긴다.
@@ -31,7 +31,7 @@ TAG=${3:-v0.2}
 RELEASE="infer-gpu-bench"
 CHART="$REPO_ROOT/charts/k3slab-workload"
 KUBECONFIG_FILE="$LAB_SECRETS_DIR/kubeconfig"
-REPORT="$REPO_ROOT/docs/labs/infer-gpu-bench-$(date +%Y%m%d-%H%M).md"
+REPORT="$REPO_ROOT/docs/labs/workload/runs/infer-gpu-bench-$(date +%Y%m%d-%H%M).md"
 REQUESTS=400
 CONCURRENCY=100
 mkdir -p "$(dirname "$REPORT")"

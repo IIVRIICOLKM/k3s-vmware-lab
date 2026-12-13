@@ -3,7 +3,7 @@
 # to the GitOps values file -> Argo CD syncs -> a new pod runs the new image digest. Then a commit with a failing unit test must change nothing.
 # Usage: scripts/verify/cicd-e2e-test.sh [--plan] [--seed] [--base-ref REF] [--no-block] [--no-resync] [--keep]
 #   --plan  offline: show what the test commit contains    --seed  only push the "before" code to Gitea (Jenkins builds it)    --keep  leave the GPU pod running
-# Needs: Jenkins (ci), Argo CD + Gitea, Prometheus; scripts/cicd/argocd-source.sh ci-init done. Starts one GPU pod. Report: docs/labs/cicd-e2e-<date>.md
+# Needs: Jenkins (ci), Argo CD + Gitea, Prometheus; scripts/cicd/argocd-source.sh ci-init done. Starts one GPU pod. Report: docs/labs/cicd/runs/cicd-e2e-<date>.md
 #
 # [한국어 설명] 코드 변경이 사람 손 없이 배포까지 이어지는지 처음부터 끝까지 확인하고, 단계마다 시각과 걸린 시간을 보고서로 남긴다.
 #   시험할 변경은 추론 워커의 지연 히스토그램(apps/infer/metrics.cpp, metrics.h)이다. 클러스터 안 Gitea(k3slab/k3s-vmware-lab)가 코드와 배포 값의 출처다.
@@ -62,7 +62,7 @@ SOURCE_SH="$REPO_ROOT/scripts/cicd/argocd-source.sh"
 DEPLOY_SH="$REPO_ROOT/scripts/platform/argocd-deploy.sh"
 REGISTRY_SH="$REPO_ROOT/scripts/cicd/jenkins-registry.sh"
 KUBECONFIG_FILE="$LAB_SECRETS_DIR/kubeconfig"
-REPORT="$REPO_ROOT/docs/labs/cicd-e2e-$(date +%Y%m%d-%H%M).md"
+REPORT="$REPO_ROOT/docs/labs/cicd/runs/cicd-e2e-$(date +%Y%m%d-%H%M).md"
 POLL_WAIT=300        # 커밋 뒤 Jenkins가 빌드를 시작하기까지 기다리는 최대 초 (폴링 1분 + 여유)
 BUILD_WAIT=2400      # 빌드 하나가 끝나기까지 최대 초 (베이스 이미지를 처음 받으면 오래 걸릴 수 있다)
 SETTLE=75            # 태그 커밋 뒤 "다시 빌드가 시작되지 않았다"를 확인하기까지 기다리는 초 (폴링 주기 60초보다 길게)
@@ -821,7 +821,7 @@ if ((RESYNC)); then
   check "다시 만든 Application도 지웠고 추론 파드가 없다 (GPU 반환)" test -z "$(k -n "$APP_NS" get pods --no-headers 2>/dev/null)"
 fi
 GPU_AFTER=$(gpu_allocated || true)
-md "" "| 측정 | DNS 수정 전 (\`docs/labs/argocd-20261122-1612.md\`) | DNS 수정 후 (이 시험) | 비고 |" "|---|---|---|---|" \
+md "" "| 측정 | DNS 수정 전 (\`docs/labs/cicd/argocd.md\`) | DNS 수정 후 (이 시험) | 비고 |" "|---|---|---|---|" \
   "| 처음 sync: Application 생성 → Synced + Healthy (+ 파드 Ready) | 21초 (이미지가 노드에 있었다) | $( ((RESYNC)) && awk -v s="${MS[resync.synced]}" -v r="${MS[resync.ready]}" 'BEGIN { printf "Synced+Healthy %.1f초, 파드 Ready까지 %.1f초", s / 1000, r / 1000 }' || echo '재지 않음 (--no-resync)') | 이미지가 노드에 있는 상태로 다시 만들어 쟀다 (이 시험이 처음 만든 때의 시간은 위 1절, 이미지 pull 포함) |" \
   "| 새 리비전: values 커밋 → 새 파드 Ready | 55초 (maxBatch 8→4 커밋) | 성공 경로 $(secs "${MS[ok.tag_commit]}" "${MS[ok.pod_ready]}")초$( ((RUN_BLOCK)) && printf ', 되돌림 경로 %s초' "$(secs "${MS[rev.tag_commit]}" "${MS[rev.pod_ready]}")") | 구간의 정의는 같다(Git에 값 커밋이 들어간 뒤 새 파드 Ready). 이번에는 새 이미지를 노드가 처음 받는 시간이 더 들어 있다 |" \
   "| (참고) 태그 커밋 → Argo CD sync 시작 | 재지 않음 | 성공 경로 $(secs "${MS[ok.tag_commit]}" "${MS[ok.argo_start]}")초 | 확인 주기 30초 + 저장소 읽기 |"

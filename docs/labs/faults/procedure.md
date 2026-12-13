@@ -1,6 +1,6 @@
 # 장애 실험 절차와 판정 기준
 
-[결과 비교](labs/faults.md) · [실험 스크립트](../scripts/verify/fault-test.sh) · [설계 원문](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/plan-week13-verification.md)
+[결과 비교](results.md) · [실험 스크립트](../../../scripts/verify/fault-test.sh) · [설계 원문](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/plan-week13-verification.md)
 
 ## 1. 시작 전 확인
 

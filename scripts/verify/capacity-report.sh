@@ -3,7 +3,7 @@
 # Changes nothing in the cluster or the repository; prints to stdout (redirect it to keep a copy).
 # Usage: scripts/verify/capacity-report.sh            (the cluster must be up: scripts/provision/entry.sh)
 #
-# [한국어 설명] 클러스터 자원 현황 보고서 (읽기 전용). docs/plan-week11-capacity.md의 측정값 표를 만들 때 쓴다.
+# [한국어 설명] 클러스터 자원 현황 보고서 (읽기 전용). docs/operations/capacity.md의 측정값 표를 만들 때 쓴다.
 #   출력은 Markdown이라 그대로 문서에 붙여 넣을 수 있다. 클러스터·저장소의 어떤 것도 바꾸지 않는다.
 #   구역:
 #     1) 물리 PC      : 코어 수, 전체/사용/가용 메모리, VM에 나눠 준 메모리 합계(infra/terraform/variables.tf)

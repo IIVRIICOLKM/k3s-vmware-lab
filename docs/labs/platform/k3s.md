@@ -1,6 +1,6 @@
 # K3s 기본 동작
 
-2026-10-30 · 11개 항목 통과 · [시험 스크립트](../../scripts/verify/k3s-lab.sh) · [전체 로그](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/labs/k3s-lab-20261030-1646.md)
+2026-10-30 · 11개 항목 통과 · [시험 스크립트](../../../scripts/verify/k3s-lab.sh) · [전체 로그](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/labs/k3s-lab-20261030-1646.md)
 
 | 실습 | 관찰 결과 |
 |---|---|
@@ -13,4 +13,4 @@
 
 `worker-cpu-2`를 끈 뒤 44초에 NotReady로 감지했고 총 352초 뒤 다른 노드에서 복제본 3개가 Ready가 됐습니다. 기본 대기 시간은 300초였습니다. 원래 노드가 돌아와도 파드는 다시 이동하지 않았습니다.
 
-[분산 배치와 대기 시간 변경 실험](faults.md)
+[분산 배치와 대기 시간 변경 실험](../faults/results.md)

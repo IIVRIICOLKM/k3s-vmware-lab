@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verifies the Jenkins CI on the cluster end to end (proposal: Jenkins build and test automation, weeks 10-12): the deployment,
 # one successful pipeline run that builds both images, a rerun that must not rebuild, and two broken copies of the source
-# (Python syntax error, failing unit test) that must stop before the image stage. Report: docs/labs/jenkins-ci-<date>.md
+# (Python syntax error, failing unit test) that must stop before the image stage. Report: docs/labs/cicd/runs/jenkins-ci-<date>.md
 # Usage: scripts/verify/jenkins-ci-test.sh [--images LIST]   (needs scripts/platform/jenkins-deploy.sh done; the success run builds LIST, default both images)
 #
 # [한국어 설명] 클러스터 위 Jenkins CI를 처음부터 끝까지 확인하고 보고서로 남긴다.
@@ -35,7 +35,7 @@ NS="ci"
 KUBECONFIG_FILE="$LAB_SECRETS_DIR/kubeconfig"
 RUN="$REPO_ROOT/scripts/cicd/jenkins-run.sh"
 REGISTRY="$REPO_ROOT/scripts/cicd/jenkins-registry.sh"
-REPORT="$REPO_ROOT/docs/labs/jenkins-ci-$(date +%Y%m%d-%H%M).md"
+REPORT="$REPO_ROOT/docs/labs/cicd/runs/jenkins-ci-$(date +%Y%m%d-%H%M).md"
 MEMORY_BEFORE="$LAB_STATE_DIR/jenkins-memory-before.txt"
 WORK=$(mktemp -d)
 PASS=0

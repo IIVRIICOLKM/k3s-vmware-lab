@@ -2,7 +2,7 @@
 
 데스크톱 한 대로 구성하는 모델 학습·추론 실습 클러스터
 
-**[개요](#개요) • [워크플로우](#워크플로우) • [요구 사항](#요구-사항) • [시작하기](#시작하기) • [프로젝트 구조](#프로젝트-구조) • [로드맵](#로드맵)**
+**[개요](#개요) • [워크플로우](#워크플로우) • [요구 사항](#요구-사항) • [시작하기](#시작하기) • [프로젝트 구조](#프로젝트-구조) • [로드맵](#로드맵) • [실습 문서](docs/README.md)**
 
 ![K3s](https://img.shields.io/badge/K3s-v1.36.4-FFC61C?style=flat-square&logo=k3s&logoColor=black)
 ![Terraform](https://img.shields.io/badge/Terraform-1.16.3-7B42BC?style=flat-square&logo=terraform&logoColor=white)
@@ -21,7 +21,7 @@
 ### 구성도
 
 <p align="center">
-  <img src="docs/assets/architecture.svg" alt="k3s-vmware-lab 구성도" width="100%">
+  <img src="docs/assets/diagrams/architecture.svg" alt="k3s-vmware-lab 구성도" width="100%">
 </p>
 
 - **k3s-server**: 클러스터의 컨트롤 플레인입니다.<br>
@@ -52,13 +52,13 @@
 ### 기술 스택
 
 <p align="center">
-  <img src="docs/assets/tech-stack.svg" alt="k3s-vmware-lab 기술 스택" width="100%">
+  <img src="docs/assets/diagrams/tech-stack.svg" alt="k3s-vmware-lab 기술 스택" width="100%">
 </p>
 
 ## 워크플로우
 
 <p align="center">
-  <img src="docs/assets/iac-workflow.svg" alt="Packer → Terraform → Ansible 워크플로우" width="100%">
+  <img src="docs/assets/diagrams/iac-workflow.svg" alt="Packer → Terraform → Ansible 워크플로우" width="100%">
 </p>
 
 ### 1. 사전 점검
@@ -162,7 +162,7 @@ scripts/platform/jenkins-deploy.sh           # Jenkins (ci 네임스페이스, �
 ```
 
 - 화면은 클러스터 밖으로 열지 않고 `kubectl port-forward`로 봅니다. 방법과 계정은 `infra/k8s/{monitoring,jenkins,argocd}/README.md`에 있습니다.
-- 각 시험은 `scripts/verify/monitoring-test.sh`, `scripts/verify/jenkins-ci-test.sh`, `scripts/verify/argocd-test.sh`, 전체 흐름은 `scripts/verify/cicd-e2e-test.sh`이고 결과는 `docs/labs/`에 남습니다.
+- 각 시험은 `scripts/verify/monitoring-test.sh`, `scripts/verify/jenkins-ci-test.sh`, `scripts/verify/argocd-test.sh`, 전체 흐름은 `scripts/verify/cicd-e2e-test.sh`입니다. [실험 결과](docs/labs/README.md)에서 분야별 기록을 확인할 수 있습니다.
 - Jenkins는 GitHub가 아니라 클러스터 안 Gitea(`k3slab/k3s-vmware-lab`의 `main`)를 1분마다 확인합니다. Gitea에 코드를 올리는 순서는 `infra/k8s/jenkins/README.md`의 "코드 변경에서 배포까지"에 있습니다.
 - 장애 실험은 `scripts/verify/fault-test.sh list`로 목록을 보고, 실험마다 `--dry-run`으로 절차를 먼저 확인합니다.
 - GPU를 쓰는 스크립트(`job.sh`, `fault-test.sh --gpu 1`, `infer-bench.sh`, `argocd-deploy.sh app` 등)는 파드를 띄우기 전에 gpu-host의 남은 VRAM을 확인합니다. 데스크톱 프로그램이 VRAM을 쥐고 있어 남은 양이 `K3SLAB_GPU_MIN_FREE_MIB`(기본 4096 MiB)보다 적으면 무엇이 쥐고 있는지 보여 주고 시작하지 않습니다.
@@ -189,7 +189,12 @@ k3s-vmware-lab/
 │   ├── verify/             # 시험·실험·보고서 (docs/labs/에 결과)
 │   └── lib/                # 공통 함수와 고정 버전
 ├── tests/                  # 단위 시험 (Jenkins 검사 단계가 실행)
-├── docs/                   # 설계 문서, 실행 기록
+├── docs/
+│   ├── setup/              # VMware 구축과 GPU 합류
+│   ├── operations/         # 자원 배치와 이미지 이력
+│   ├── labs/               # 플랫폼·학습과 추론·CI/CD·장애 검증
+│   ├── reports/            # 최종 보고서
+│   └── assets/             # 흐름도, 대시보드 캡처, 도식 원본
 └── Jenkinsfile             # CI 파이프라인
 ```
 
@@ -202,4 +207,4 @@ k3s-vmware-lab/
 - [x] 작업 상태 저장소 (MySQL)
 - [x] CI/CD (코드 변경 → Jenkins 검사·이미지 → 태그 커밋 → Argo CD 배포)
 - [x] 모니터링
-- [x] 장애 상황·정상 실행 검증 (과부하·잘못된 배포·추론 파드 강제 종료, 레지스트리·MySQL 중단, GPU 변형, 학습 파드 중단·재개, 노드 정지, 전체 흐름·분배·재현성, 설계는 [`docs/plan-week13-verification.md`](docs/plan-week13-verification.md))
+- [x] [정상 실행과 재현성](docs/labs/README.md) · [장애 실험 절차](docs/labs/faults/procedure.md) · [복구 결과](docs/labs/faults/results.md)

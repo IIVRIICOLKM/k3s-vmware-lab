@@ -4,8 +4,8 @@
 
 - 네임스페이스: `monitoring`. 일반 매니페스트(kustomize)이고 Helm·Operator·CRD는 쓰지 않는다.
 - 올리기·내리기: `scripts/platform/monitoring-deploy.sh [apply|status|remove]`
-- 확인: `scripts/verify/monitoring-test.sh` → 결과는 `docs/labs/monitoring-<날짜-시각>.md`
-- 상태: **클러스터에 배포해 시험을 마쳤다(2026-11-22).** 최종 시험 `monitoring-test.sh --with-gpu`는 PASS 70 / FAIL 0이다. 보고서 `docs/labs/monitoring-20261122-1654.md`, 화면 캡처 `docs/labs/monitoring-20261122-dashboard-*.png`. 시험하면서 찾아 고친 것은 그 보고서 9.3절 "발견 사항"에 있다.
+- 확인: `scripts/verify/monitoring-test.sh` → 결과는 `docs/labs/platform/runs/monitoring-<날짜-시각>.md`
+- 상태: **클러스터에 배포해 시험을 마쳤다(2026-11-22).** 최종 시험 `monitoring-test.sh --with-gpu`는 PASS 70 / FAIL 0이다. 보고서 [모니터링 시험](../../../docs/labs/platform/monitoring.md), 화면 캡처 [대시보드 이미지](../../../docs/assets/dashboards/). 시험하면서 찾아 고친 것은 그 보고서 9.3절 "발견 사항"에 있다.
 - 다른 곳에서 Prometheus를 부를 때(검증 실험의 `--prom` 등): 네임스페이스 `monitoring`, 서비스 `prometheus`, 포트 `9090`. 클러스터 안 주소는 `http://prometheus.monitoring:9090`, 밖에서는 API 서버 프록시 `kubectl get --raw /api/v1/namespaces/monitoring/services/prometheus:9090/proxy/api/v1/query?query=...`.
 
 ## 구성
@@ -21,7 +21,7 @@
 - 저장소(PVC): `prometheus-data` **3Gi, local-path**, worker-cpu-1. Grafana는 PVC가 없다(emptyDir). 화면은 Git의 JSON에서 다시 만들어진다.
 - CPU limit은 두지 않는다. 제한에 걸리면 수집이 밀린다.
 - 메모리 합계(requests): worker-cpu-1에 672Mi(Prometheus 384 + Grafana 192 + kube-state-metrics 64 + node-exporter 32), 나머지 노드는 node-exporter 32Mi씩, gpu-host는 dcgm-exporter 128Mi가 더해진다. **이 숫자는 설정값이다. 실제 사용량은 배포 뒤 `kubectl top`과 cAdvisor로 재서 보고서에 적는다.**
-- Prometheus·Grafana·kube-state-metrics를 worker-cpu-1(6 GB, role=platform)에 두는 이유: worker-cpu-2(3 GB)는 Argo CD와 Gitea 몫이고, 모니터링까지 올리면 메모리 limits 합계가 3,008 MiB로 안전 한도(약 1,860 MiB)를 크게 넘는다(플랫폼_클러스터의 실측·예산표 `docs/plan-week11-capacity.md`, 4.5절. 총괄은 이를 "한도의 155%"로도 전했다. 산정 기준에 따라 숫자가 조금 다르다). 처음에는 worker-cpu-2를 골랐다가 이 예산표를 보고 worker-cpu-1로 옮겼다. 다른 곳으로 옮기려면 `prometheus.yaml`, `grafana.yaml`, `kube-state-metrics.yaml`의 `nodeSelector` 한 줄만 바꾼다.
+- Prometheus·Grafana·kube-state-metrics를 worker-cpu-1(6 GB, role=platform)에 두는 이유: worker-cpu-2(3 GB)는 Argo CD와 Gitea 몫이고, 모니터링까지 올리면 메모리 limits 합계가 3,008 MiB로 안전 한도(약 1,860 MiB)를 크게 넘는다(플랫폼_클러스터의 실측·예산표 [노드별 메모리 예산](../../../docs/operations/capacity.md), 4.5절. 총괄은 이를 "한도의 155%"로도 전했다. 산정 기준에 따라 숫자가 조금 다르다). 처음에는 worker-cpu-2를 골랐다가 이 예산표를 보고 worker-cpu-1로 옮겼다. 다른 곳으로 옮기려면 `prometheus.yaml`, `grafana.yaml`, `kube-state-metrics.yaml`의 `nodeSelector` 한 줄만 바꾼다.
 
 ## 설치 방식 비교: kube-prometheus-stack vs 직접 매니페스트
 
@@ -76,7 +76,7 @@
 | `k3slab_infer_batch_compute_seconds` (`_sum`, `_count`) | summary | 배치 계산 시간 (CPU/GPU) |
 | `k3slab_infer_request_seconds` (`_bucket{le=0.0005 … 2,+Inf}`, `_sum`, `_count`) | histogram | 성공 요청의 큐 대기 + 계산 시간 (버킷 경계와 이유는 `apps/infer/metrics.h`) |
 
-**지연 p50/p95**: 처음 배포했을 때(2026-11-22, 이 README의 시험 결과)는 워커가 지연의 합계와 개수만 내보내서 p50/p95 패널이 "No data"였다. 같은 날 CICD_연결이 워커에 히스토그램 버킷을 더해 Jenkins → Argo CD로 배포했고, 그 뒤 패널에 값이 나온다(`docs/labs/cicd-e2e-20261122-2141.md` 2-2절: p50 0.25 ms, p95 0.475 ms, 1회). 이 두 값은 첫 버킷(0.5 ms) 안을 보간한 값이라 작은 모델에서는 거칠다.
+**지연 p50/p95**: 처음 배포했을 때(2026-11-22, 이 README의 시험 결과)는 워커가 지연의 합계와 개수만 내보내서 p50/p95 패널이 "No data"였다. 같은 날 CICD_연결이 워커에 히스토그램 버킷을 더해 Jenkins → Argo CD로 배포했고, 그 뒤 패널에 값이 나온다([자동 배포 시험](../../../docs/labs/cicd/end-to-end.md) 2-2절: p50 0.25 ms, p95 0.475 ms, 1회). 이 두 값은 첫 버킷(0.5 ms) 안을 보간한 값이라 작은 모델에서는 거칠다.
 
 ## GPU: dcgm-exporter
 
@@ -147,7 +147,7 @@ scripts/platform/monitoring-deploy.sh remove             # 네임스페이스(PV
 
 위 시험은 **가짜 kube-state-metrics·cAdvisor·DCGM 지표**(실제 이름·라벨 모양, DCGM은 이 PC의 `nvidia-smi` 값)를 썼다. 실제 클러스터 값이 아니므로 보고서의 측정값으로 쓰지 않는다.
 
-**클러스터에서 확인한 것** (2026-11-22, 최종 보고서 `docs/labs/monitoring-20261122-1654.md`)
+**클러스터에서 확인한 것** (2026-11-22, 최종 보고서 [모니터링 시험](../../../docs/labs/platform/monitoring.md))
 
 | 확인 | 결과 |
 |---|---|
@@ -161,7 +161,7 @@ scripts/platform/monitoring-deploy.sh remove             # 네임스페이스(PV
 | 부하 중 추론 지표 변화 | 보통 부하(GPU): 성공 요청 +346000(초당 5766.7), Prometheus 카운터 = 클라이언트가 센 200 응답. 과부하(CPU 워커): 429 +29562 = 클라이언트 429 응답, 큐 길이 최대 20/20 |
 | 부하 중 GPU 지표 변화 | GPU 사용률 평균 46.93%(최대 81%) > 쉬는 구간 최댓값 2.00%, 전력 252.52 W > 133.53 W, GPU 메모리 885 → 1219 MiB |
 | 메모리 실사용 | monitoring 네임스페이스 합계 944 MiB (Grafana 343, dcgm-exporter 446, Prometheus 87, kube-state-metrics 19, node-exporter 4개 합 46 MiB. 값마다 반올림해서 합이 조금 다르다) |
-| 화면 캡처 | `docs/labs/monitoring-20261122-dashboard-infer.png`, `-nodes.png`, `-training.png` |
+| 화면 캡처 | [추론](../../../docs/assets/dashboards/monitoring-20261122-dashboard-infer.png) · [노드](../../../docs/assets/dashboards/monitoring-20261122-dashboard-nodes.png) · [학습](../../../docs/assets/dashboards/monitoring-20261122-dashboard-training.png) |
 
 못 본 것: 학습 Job이 돌 때의 학습 대시보드 패널(진행률·진행 에폭), 보존 7일이 블록을 지우는 것, GPU 학습 중 DCGM 값. 자세히는 보고서 9.4절.
 

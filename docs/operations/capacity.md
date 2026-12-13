@@ -18,7 +18,7 @@ VM 3대에 총 12 GB를 배정했습니다. 빌드 에이전트와 학습·추�
 
 - VM별 메모리 요청 합계는 할당 가능량의 70% 이내로 잡습니다. 한도 합계는 할당 가능량에서 OS 기본 사용량과 여유 300 MiB를 뺀 값과 비교합니다.
 - `worker-cpu-2`에 모니터링까지 올리면 한도가 3,008 MiB로 예산 1,860 MiB를 넘습니다. 모니터링을 `worker-cpu-1`에 두었고, 배포 후 `worker-cpu-2`의 한도 합계는 1,600 MiB였습니다.
-- 설정을 늘리기 전 [자원 점검](../scripts/verify/capacity-report.sh)으로 다시 측정합니다. 12월 대시보드 촬영 중 Grafana는 한도 512 MiB에 근접한 420–473 MiB를 사용했습니다.
+- 설정을 늘리기 전 [자원 점검](../../scripts/verify/capacity-report.sh)으로 다시 측정합니다. 12월 대시보드 촬영 중 Grafana는 한도 512 MiB에 근접한 420–473 MiB를 사용했습니다.
 
 ## 데이터 위치
 
@@ -30,4 +30,4 @@ VM 3대에 총 12 GB를 배정했습니다. 빌드 에이전트와 학습·추�
 
 VM을 재생성하면 해당 노드의 로컬 볼륨을 잃을 수 있습니다. 디스크 교체나 VM 재구축 전에 별도로 백업합니다.
 
-[배치 결정(원문 4.5절)과 증설 검토](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/plan-week11-capacity.md) · [서비스별 실측](labs/README.md)
+[배치 결정(원문 4.5절)과 증설 검토](https://github.com/IIVRIICOLKM/k3s-vmware-lab/blob/ab97e0ba6b434bde4fc42bd09fab165a2c47ec60/docs/plan-week11-capacity.md) · [서비스별 실측](../labs/README.md)

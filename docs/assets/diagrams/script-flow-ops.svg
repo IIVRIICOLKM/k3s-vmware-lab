@@ -80,7 +80,7 @@ text { font-family: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD 
 <circle cx="1030" cy="290" r="13" fill="#ffb84d"/><text x="1030" y="296" text-anchor="middle" style="fill:#0b1020;font-size:14px;font-weight:800">7</text>
 <text x="1052" y="296" class="ct" style="font-size:17.5px">결과 확인·기록</text>
 <text x="1022" y="322" class="cl" style="font-size:14.5px">digest · 심볼릭 링크 검사</text>
-<text x="1022" y="343" class="cl" style="font-size:14.5px">→ docs/image-builds.md</text>
+<text x="1022" y="343" class="cl" style="font-size:14.5px">→ docs/operations/image-builds.md</text>
 <g filter="url(#shadow)"><rect x="50" y="394" width="270" height="224" rx="16" fill="#10261f" stroke="#4be3a0" stroke-width="2"/></g>
 <text x="72" y="433" class="ct" style="font-size:20px">K3s 실습 5개</text>
 <text x="72" y="458" class="mono" fill="#4be3a0" style="font-size:14.5px">k3s-lab.sh</text>
@@ -141,7 +141,7 @@ text { font-family: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD 
 <circle cx="1358" cy="544" r="13" fill="#4be3a0"/><text x="1358" y="550" text-anchor="middle" style="fill:#0b1020;font-size:14px;font-weight:800">8</text>
 <text x="1380" y="550" class="ct" style="font-size:17.5px">정리·요약</text>
 <text x="1350" y="576" class="cl" style="font-size:14.5px">entry.sh 로 복구 →</text>
-<text x="1350" y="597" class="cl" style="font-size:14.5px">docs/labs/k3s-lab-*.md</text>
+<text x="1350" y="597" class="cl" style="font-size:14.5px">docs/labs/platform/runs/</text>
 <g filter="url(#shadow)"><rect x="50" y="648" width="270" height="224" rx="16" fill="#10261f" stroke="#4be3a0" stroke-width="2"/></g>
 <text x="72" y="687" class="ct" style="font-size:20px">학습 중단·재개 시험</text>
 <text x="72" y="712" class="mono" fill="#4be3a0" style="font-size:14.5px">train-resume-test.sh</text>
@@ -235,7 +235,7 @@ text { font-family: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD 
 <circle cx="1030" cy="1052" r="13" fill="#4be3a0"/><text x="1030" y="1058" text-anchor="middle" style="fill:#0b1020;font-size:14px;font-weight:800">6</text>
 <text x="1052" y="1058" class="ct" style="font-size:17.5px">정리·요약</text>
 <text x="1022" y="1084" class="cl" style="font-size:14.5px">부하 Job · 릴리스 삭제</text>
-<text x="1022" y="1105" class="cl" style="font-size:14.5px">docs/labs/infer-bench-*</text>
+<text x="1022" y="1105" class="cl" style="font-size:14.5px">docs/labs/workload/runs/</text>
 <g filter="url(#shadow)"><rect x="50" y="1156" width="270" height="224" rx="16" fill="#1a1535" stroke="#a47bff" stroke-width="2"/></g>
 <text x="72" y="1195" class="ct" style="font-size:20px">provider 스모크 테스트</text>
 <text x="72" y="1220" class="mono" fill="#a47bff" style="font-size:14.5px">provider-smoke-test.sh</text>

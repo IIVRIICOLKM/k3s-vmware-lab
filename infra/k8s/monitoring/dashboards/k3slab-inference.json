@@ -763,7 +763,7 @@
       "id": 10,
       "type": "timeseries",
       "title": "지연 p50 / p95",
-      "description": "워커가 k3slab_infer_request_seconds_bucket(히스토그램)을 내보낼 때만 값이 나온다. 현재 apps/infer/metrics.cpp는 _sum과 _count만 내보내서 이 패널은 비어 있다(docs/labs/monitoring-*.md 참고).",
+      "description": "추론 요청 지연 히스토그램으로 계산한 백분위입니다. 측정 조건은 docs/labs/cicd/end-to-end.md를 참고하세요.",
       "gridPos": {
         "x": 0,
         "y": 12,

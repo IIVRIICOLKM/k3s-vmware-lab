@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verifies job status in MySQL end to end (proposal slides 5, 11 and 14) through scripts/workload/job.sh: registration,
 # duplicate requests, an interrupted-and-resumed run, a MySQL restart during training, a bad request, an uploaded
-# dataset and an inference job. Report: docs/labs/job-db-<date>.md
+# dataset and an inference job. Report: docs/labs/workload/runs/job-db-<date>.md
 # Usage: scripts/verify/job-db-test.sh [id-prefix]   (default: db-<MMDDHHMM>; needs scripts/platform/mysql-deploy.sh and the images)
 #
 # [한국어 설명] MySQL 작업 상태 연동을 처음부터 끝까지 확인하고 보고서로 남긴다 (제안서 5·11·14번).
@@ -35,7 +35,7 @@ SVC="$P-svc"           # ⑧ 추론 작업
 JOB="train-$ID"
 JOBSH="$REPO_ROOT/scripts/workload/job.sh"
 KUBECONFIG_FILE="$LAB_SECRETS_DIR/kubeconfig"
-REPORT="$REPO_ROOT/docs/labs/job-db-$(date +%Y%m%d-%H%M).md"
+REPORT="$REPO_ROOT/docs/labs/workload/runs/job-db-$(date +%Y%m%d-%H%M).md"
 PASS=0
 FAIL=0
 mkdir -p "$(dirname "$REPORT")"

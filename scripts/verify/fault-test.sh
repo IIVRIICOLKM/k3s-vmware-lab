@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Fault-injection experiments for the lab cluster (proposal slides 14-15): break one thing on purpose, measure how long
 # recovery takes and what the user sees, then put the cluster back. One sub-command per experiment; --dry-run only
-# prints the procedure. Reports go to docs/labs/fault-<experiment>-<date>.md. Design: docs/plan-week13-verification.md
+# prints the procedure. Reports go to docs/labs/faults/runs/fault-<experiment>-<date>.md. Design: docs/labs/faults/procedure.md
 # Usage: scripts/verify/fault-test.sh list | inspect | cleanup [--node NAME]
 #        scripts/verify/fault-test.sh <infer-kill|train-kill|node-stop|mysql-down|gpu-busy|registry-down|overload|bad-deploy> [options]
 #        options: --dry-run  --yes  --model-job ID  --tag TAG  --gpu 0|1  --mode M  --node NAME  --toleration-seconds N  --spread
 #
 # [한국어 설명] 장애를 일부러 하나 일으키고, 복구에 걸린 시간과 사용자가 겪는 영향을 재고, 원래 상태로 되돌린다 (제안서 14·15번).
-#   설계·성공 기준·근거는 docs/plan-week13-verification.md에 있다. 실험은 하위 명령 하나씩이고, 한 번에 하나만 돌린다.
+#   설계·성공 기준·근거는 docs/labs/faults/procedure.md에 있다. 실험은 하위 명령 하나씩이고, 한 번에 하나만 돌린다.
 #   list          실험 목록
 #   inspect       읽기 전용 점검: 막을 수 없는 장애의 근거(노드 수, 디스크에 묶인 데이터, 복제본 1개짜리)를 모은다
 #   infer-kill    F1 추론 파드 강제 종료 → 복구 시간, 실패 요청 수            (옵션 --gpu 0|1, --mode force|graceful)
@@ -176,12 +176,12 @@ le() { awkc -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 <= b + 0) }'; }
 
 # begin_report 제목 : 보고서 파일을 만들고 머리글을 쓴다 (실행 모드에서만 호출)
 begin_report() {
-  REPORT="$REPO_ROOT/docs/labs/fault-$EXP-$(date +%Y%m%d-%H%M).md"
+  REPORT="$REPO_ROOT/docs/labs/faults/runs/fault-$EXP-$(date +%Y%m%d-%H%M).md"
   mkdir -p "$(dirname "$REPORT")"
   {
     printf '# %s (%s)\n\n' "$1" "$(date '+%Y-%m-%d %H:%M')"
     printf -- '- 생성: `scripts/verify/fault-test.sh %s`\n' "$ARGS_ECHO"
-    printf -- '- 설계: `docs/plan-week13-verification.md`. 시각은 이 PC(gpu-host) 시계 기준이고, 측정 오차는 확인 간격(약 1초) 안팎이다.\n'
+    printf -- '- 설계: `docs/labs/faults/procedure.md`. 시각은 이 PC(gpu-host) 시계 기준이고, 측정 오차는 확인 간격(약 1초) 안팎이다.\n'
   } >"$REPORT"
   EXP_START=$(date +%s)
   log "report: $REPORT"
@@ -544,7 +544,7 @@ F7  overload       과부하 → 429와 큐 대기            (부하만, 파괴
 F8  bad-deploy     잘못된 배포(없는 이미지 태그)     추론 릴리스 갱신     선택   -
 --  inspect        읽기 전용 점검(막을 수 없는 장애의 근거)
 --  cleanup        끊긴 실험 뒤처리
-권장 순서와 승인 방법: docs/plan-week13-verification.md 6절
+권장 순서와 승인 방법: docs/labs/faults/procedure.md 6절
 EOF
 }
 
@@ -557,7 +557,7 @@ show_plan() {
     inspect) cat <<EOF
 F-- inspect — 읽기 전용 점검
 절차    : 노드(역할·taint·Ready·자원) → 컨트롤 플레인 수 → PV와 노드 묶임 → 복제본 1개짜리 Deployment → GPU 수와 사용 중인 파드
-          → hostPath 데이터 위치. 모두 kubectl get만 쓴다. 보고서: docs/labs/fault-inspect-<날짜>.md
+          → hostPath 데이터 위치. 모두 kubectl get만 쓴다. 보고서: docs/labs/faults/runs/fault-inspect-<날짜>.md
 성공    : 항목마다 사실을 기록한다(PASS/FAIL 없음). 막을 수 없는 장애 표(설계 문서 2절)의 근거가 된다.
 EOF
       ;;
@@ -599,7 +599,7 @@ F2 train-kill — 학습 파드 중단 → 체크포인트 재개
 측정    : 중단→재개 시간, 재개한 체크포인트(에폭·스텝), 종료 직전 DB 에폭과의 차이, attempts, 최종 상태
 성공    : 재시도 파드가 마지막 체크포인트에서 재개 / 최종 DONE + model.k3sm / attempts 2 이상 / graceful은 재개 체크포인트 = INTERRUPTED 체크포인트(손실 0), force는 재개 에폭 ≥ 강제 종료 직전 DB 에폭
 되돌리기: helm uninstall train-<작업번호>. DB 행과 체크포인트 폴더는 증거로 남긴다(폴더는 root 소유라 sudo 없이 못 지운다)
-참고    : graceful은 기존 스크립트가 docs/labs/train-resume-<날짜>.md를 따로 만든다. 그 경로를 이 보고서에 적는다.
+참고    : graceful은 기존 스크립트가 docs/labs/workload/runs/train-resume-<날짜>.md를 따로 만든다. 그 경로를 이 보고서에 적는다.
 EOF
       ;;
     node-stop)
@@ -616,7 +616,7 @@ F3 node-stop — worker VM 정지 → 파드 재배치
 측정    : t1(NotReady), t2(재배치 완료), t3(VM 기동→Ready), 실패 요청 수·구간, 배치 전후 노드 분포, (--prom) 노드 Ready 지표
 성공    : 노드 NotReady 감지 / 3개가 사람 개입 없이 다른 노드에서 Ready / 노드가 다시 Ready / 정리 후 4노드 Ready
 되돌리기: vmrun으로 VM 기동(실행이 끊겨도 자동 실행) → 노드 Ready 확인 → 네임스페이스 삭제. VM이 안 켜지면 중단하고 총괄에게 알린다(entry.sh는 플랫폼 담당).
-참고    : 이전 기록 docs/labs/k3s-lab-20261030-1646.md 5절: NotReady 44초, 재배치 완료까지 합계 352초(기본 toleration 300초)
+참고    : 이전 기록 docs/labs/platform/k3s.md 5절: NotReady 44초, 재배치 완료까지 합계 352초(기본 toleration 300초)
 EOF
       ;;
     mysql-down)
@@ -635,7 +635,7 @@ F4 mysql-down — MySQL 중단 (${dn}초)
 측정    : DB 없음 구간 길이, 복구 시간(t_db), 등록 요청 결과(종료 코드·메시지), 추론 실패 요청 수, 행 수 전후
 성공    : 중단 중 등록이 실패하고 새 Job이 없음 / 추론 요청 실패 0 / 복구 뒤 행 수 동일 + PVC Bound / MySQL 1/1 Ready
 되돌리기: replicas 1 (실행이 끊겨도 자동 실행) → 추론 릴리스·네임스페이스 삭제
-참고    : 학습 중 DB 중단은 docs/labs/job-db-20261107-1258.md 4절에 이미 있다 (에폭 3→5 진행, 못 쓴 기록은 DB가 돌아온 뒤 채워짐)
+참고    : 학습 중 DB 중단은 docs/labs/workload/job-db.md 4절에 이미 있다 (에폭 3→5 진행, 못 쓴 기록은 DB가 돌아온 뒤 채워짐)
 EOF
       ;;
     gpu-busy) cat <<EOF
@@ -684,7 +684,7 @@ F7 overload — 과부하 → 429와 큐 대기
           부하 전후 ci 네임스페이스 파드(Jenkins 에이전트)와 gpu-host CPU 사용량
 성공    : 429가 발생 / 200·429 외 응답(000, 5xx)이 없음 / 429의 중앙값 응답 시간이 200보다 짧음(즉시 거절) / 큐 길이 ≤ 용량 / 부하 뒤 정상
 되돌리기: 부하 Job·추론 릴리스·네임스페이스 삭제
-참고    : 같은 조건의 이전 기록 docs/labs/infer-bench-20261107-1257.md ②: 300개 중 211개가 429
+참고    : 같은 조건의 이전 기록 docs/labs/workload/inference.md ②: 300개 중 211개가 429
 EOF
       ;;
     bad-deploy) cat <<EOF
@@ -889,7 +889,7 @@ run_train_kill() {
     out=$(mktemp)
     "$REPO_ROOT/scripts/verify/train-resume-test.sh" "$id" >"$out" 2>&1 || rc=$?
     block "scripts/verify/train-resume-test.sh $id 출력 (끝 20줄)" "$(tail -20 "$out")"
-    note "기존 스크립트가 만든 자체 보고서: \`$(ls -t "$REPO_ROOT"/docs/labs/train-resume-*.md 2>/dev/null | head -1 | sed "s|^$REPO_ROOT/||")\` (이 보고서의 판정은 아래 DB 이력으로 따로 한다)"
+    note "기존 스크립트가 만든 자체 보고서: \`$(ls -t "$REPO_ROOT"/docs/labs/workload/runs/train-resume-*.md 2>/dev/null | head -1 | sed "s|^$REPO_ROOT/||")\` (이 보고서의 판정은 아래 DB 이력으로 따로 한다)"
     rm -f "$out"
     check "기존 시험 train-resume-test.sh가 통과 (종료 코드 0)" is_true "$((rc == 0))"
   else
@@ -1229,7 +1229,7 @@ run_mysql_down() {
   if ((WITH_TRAINING)); then
     md "" "## 4. 학습 중 DB 중단 (기존 시험 재사용)"
     "$REPO_ROOT/scripts/verify/job-db-test.sh" "fdb-$(date +%m%d%H%M)" >/dev/null 2>&1 || true
-    note "scripts/verify/job-db-test.sh를 실행했다. 결과는 그 스크립트가 만든 \`$(ls -t "$REPO_ROOT"/docs/labs/job-db-*.md 2>/dev/null | head -1 | sed "s|^$REPO_ROOT/||")\`에 있다(4절 학습 중 DB 중단)."
+    note "scripts/verify/job-db-test.sh를 실행했다. 결과는 그 스크립트가 만든 \`$(ls -t "$REPO_ROOT"/docs/labs/workload/runs/job-db-*.md 2>/dev/null | head -1 | sed "s|^$REPO_ROOT/||")\`에 있다(4절 학습 중 DB 중단)."
   fi
 
   md "" "## 되돌리기"

@@ -60,12 +60,12 @@ required=(
   charts/k3slab-workload/values-infer.yaml
   charts/k3slab-workload/values-train.yaml
   charts/k3slab-workload/values.yaml
-  docs/plan-week11-capacity.md
-  docs/plan-week13-verification.md
-  docs/vmware-iac-handoff.md
-  docs/vmware-workstation-iac-workflow.png
-  docs/assets/iac-workflow.svg
-  docs/vmware-workstation-iac-workflow.dot
+  docs/operations/capacity.md
+  docs/labs/faults/procedure.md
+  docs/setup/vmware.md
+  docs/assets/diagrams/vmware-workstation-iac-workflow.png
+  docs/assets/diagrams/iac-workflow.svg
+  docs/assets/sources/vmware-workstation-iac-workflow.dot
   infra/ansible/ansible.cfg
   infra/ansible/inventories/lab/group_vars/all.yml
   infra/ansible/inventories/lab/group_vars/app_nodes.yml
