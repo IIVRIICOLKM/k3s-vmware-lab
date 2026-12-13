@@ -27,11 +27,12 @@
 - **k3s-server**: 클러스터의 컨트롤 플레인입니다.<br>
   클러스터 상태를 관리하고 워크로드를 각 노드에 스케줄링합니다.
 - **worker-cpu-1**: 플랫폼 역할(`k3slab.io/role=platform`)의 CPU 워커입니다.<br>
-  학습·추론 이미지를 저장하는 내부 레지스트리를 호스팅합니다.
+  학습·추론 이미지를 저장하는 내부 레지스트리와 작업 상태 DB(MySQL), Jenkins 컨트롤러, Prometheus·Grafana를 호스팅합니다.
 - **worker-cpu-2**: 애플리케이션 역할(`k3slab.io/role=app`)의 CPU 워커입니다.<br>
-  일반 애플리케이션 워크로드를 실행합니다.
+  Argo CD와 Argo CD가 읽는 클러스터 내부 Git 서버(Gitea)를 실행합니다.
 - **gpu-host**: 물리 GPU(RTX 3090 24GB)를 가진 호스트 노드입니다.<br>
-  NVIDIA device plugin으로 GPU를 노출해 학습·추론 워크로드만 실행합니다.
+  NVIDIA device plugin으로 GPU를 노출해 학습·추론 워크로드를 실행합니다.<br>
+  Jenkins 빌드 에이전트(GPU 없이 CPU만, 한 번에 1개)와 GPU 지표 수집기(dcgm-exporter)도 여기서 돕니다.
 
 ### 주요 기능
 
@@ -41,7 +42,12 @@
 - [x] 클러스터 내부 이미지 빌드·레지스트리
 - [x] 템플릿 기반 학습·추론 실행
 - [x] 체크포인트 기반 학습 재개
-- [x] 요청 큐 기반 추론 워커
+- [x] 요청 큐 기반 추론 워커 (GPU 배치 추론, GPU가 없으면 CPU로 대체)
+- [x] 작업 상태 DB와 같은 작업 번호 중복 실행 방지
+- [x] Jenkins CI: 코드 검사(C++·Python·쉘·Helm) 뒤 Kaniko 이미지 빌드, 검사가 실패하면 이미지를 만들지 않음
+- [x] Argo CD GitOps 배포: Git 값이 바뀌면 자동 sync, 손으로 바꾼 것은 되돌림(self-heal), rollback
+- [x] 코드 변경에서 배포까지 자동 연결: 클러스터 안 Git 서버(Gitea)에 커밋하면 Jenkins가 검사·빌드하고 새 이미지 태그를 커밋, Argo CD가 배포 (검사가 실패하면 배포하지 않음)
+- [x] Prometheus·Grafana 모니터링: 노드·파드·GPU·추론 큐 지표와 대시보드 3개
 
 ### 기술 스택
 
@@ -130,7 +136,36 @@ scripts/entry.sh
 cd infra/ansible && ansible-playbook playbooks/gpu-host.yml -e host_changes_allowed=true -K
 ```
 
-워크로드는 `charts/k3slab-workload`의 학습·추론 템플릿으로 실행합니다.
+### 4. 작업 실행
+
+```bash
+# 작업 상태 DB (처음 한 번)
+scripts/mysql-deploy.sh
+
+# 학습 → 상태 확인 → 결과로 추론 워커 띄우기
+scripts/job.sh submit train exp-001 --epochs 10
+scripts/job.sh status exp-001
+scripts/job.sh submit infer exp-001-svc --model-job exp-001
+```
+
+- 작업은 `charts/k3slab-workload`의 학습·추론 템플릿으로 실행되고, 상태는 MySQL에 기록됩니다.
+- 이미 등록된 작업 번호로 다시 요청하면 새로 실행하지 않고 기존 상태를 돌려줍니다.
+- 입력 파일은 `scripts/job.sh upload <파일.npz>`로 등록한 뒤 `--dataset npz:/data/<파일.npz>`로 지정합니다.
+
+### 5. CI/CD와 모니터링
+
+```bash
+scripts/monitoring-deploy.sh        # Prometheus, Grafana, 지표 수집기
+scripts/argocd-deploy.sh up         # Gitea와 Argo CD (추론 Application은 `app`으로 따로 적용, GPU 1장)
+scripts/argocd-source.sh ci-init    # Jenkins가 쓰는 Gitea 계정과 토큰 Secret (Jenkins보다 먼저)
+scripts/jenkins-deploy.sh           # Jenkins (ci 네임스페이스, 첫 시작은 플러그인 때문에 약 10분)
+```
+
+- 화면은 클러스터 밖으로 열지 않고 `kubectl port-forward`로 봅니다. 방법과 계정은 `infra/k8s/{monitoring,jenkins,argocd}/README.md`에 있습니다.
+- 각 시험은 `scripts/monitoring-test.sh`, `scripts/jenkins-ci-test.sh`, `scripts/argocd-test.sh`, 전체 흐름은 `scripts/cicd-e2e-test.sh`이고 결과는 `docs/labs/`에 남습니다.
+- Jenkins는 GitHub가 아니라 클러스터 안 Gitea(`k3slab/k3s-vmware-lab`의 `main`)를 1분마다 확인합니다. Gitea에 코드를 올리는 순서는 `infra/k8s/jenkins/README.md`의 "코드 변경에서 배포까지"에 있습니다.
+- 장애 실험은 `scripts/fault-test.sh list`로 목록을 보고, 실험마다 `--dry-run`으로 절차를 먼저 확인합니다.
+- GPU를 쓰는 스크립트(`job.sh`, `fault-test.sh --gpu 1`, `infer-bench.sh`, `argocd-deploy.sh app` 등)는 파드를 띄우기 전에 gpu-host의 남은 VRAM을 확인합니다. 데스크톱 프로그램이 VRAM을 쥐고 있어 남은 양이 `K3SLAB_GPU_MIN_FREE_MIB`(기본 4096 MiB)보다 적으면 무엇이 쥐고 있는지 보여 주고 시작하지 않습니다.
 
 ## 프로젝트 구조
 
@@ -145,11 +180,13 @@ k3s-vmware-lab/
 │   ├── packer/             # 기준 이미지
 │   ├── terraform/          # 가상머신
 │   ├── ansible/            # 노드 구성
-│   └── k8s/                # 클러스터 공용 매니페스트
-├── scripts/                # 프로비저닝·빌드·검증
+│   └── k8s/                # 클러스터 공용 매니페스트 (jenkins/, argocd/, monitoring/ 포함)
+├── scripts/                # 프로비저닝·빌드·배포·검증
 │   ├── entry.sh
 │   └── lib/
-└── docs/                   # 설계 문서, 실행 기록
+├── tests/                  # 단위 시험 (Jenkins 검사 단계가 실행)
+├── docs/                   # 설계 문서, 실행 기록
+└── Jenkinsfile             # CI 파이프라인
 ```
 
 ## 로드맵
@@ -157,8 +194,8 @@ k3s-vmware-lab/
 - [x] 인프라 구성과 클러스터 구축
 - [x] 이미지·레지스트리·실행 템플릿
 - [x] 학습 흐름과 체크포인트
-- [ ] 추론 워커 고도화
-- [ ] 작업 상태 저장소
-- [ ] CI/CD
-- [ ] 모니터링
-- [ ] 장애 상황 검증
+- [x] 추론 워커 고도화 (GPU 경로)
+- [x] 작업 상태 저장소 (MySQL)
+- [x] CI/CD (코드 변경 → Jenkins 검사·이미지 → 태그 커밋 → Argo CD 배포)
+- [x] 모니터링
+- [x] 장애 상황·정상 실행 검증 (과부하·잘못된 배포·추론 파드 강제 종료, 레지스트리·MySQL 중단, GPU 변형, 학습 파드 중단·재개, 노드 정지, 전체 흐름·분배·재현성, 설계는 [`docs/plan-week13-verification.md`](docs/plan-week13-verification.md))

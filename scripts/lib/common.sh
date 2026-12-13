@@ -103,3 +103,28 @@ workstation_default_vm_dir() {
   v=$(sed -n 's/^prefvmx\.defaultVMPath = "\(.*\)"$/\1/p' "$HOME/.vmware/preferences" 2>/dev/null | tail -1)
   printf '%s\n' "${v:-$HOME/vmware}"
 }
+
+# gpu_vram_guard [작업 설명] : GPU 파드를 띄우기 전에 gpu-host의 남은 VRAM을 확인한다. 모자라면 무엇이 VRAM을 쥐고 있는지
+#   보여 주고 멈춘다(exit 1). 이 PC의 GPU는 데스크톱 프로그램(로컬 LLM 엔진 등)과 같이 쓰므로, 쿠버네티스 안에 GPU 파드가
+#   없어도 VRAM이 거의 차 있을 수 있다. 그 상태에서 CUDA 파드를 띄우면 메모리 할당이 실패하고 화면·드라이버까지 멈출 수 있다.
+#   K3SLAB_GPU_MIN_FREE_MIB : 남아 있어야 하는 VRAM(MiB, 기본 4096). 학습 파드는 +270~580 MiB, 추론 파드는 CUDA 초기화와
+#                             모델을 더해 1 GiB 안팎을 쓴다(docs/labs 측정). 나머지는 데스크톱 몫의 여유다.
+#   nvidia-smi가 없거나 읽지 못하면 확인할 수 없으므로 띄우지 않는다(안전한 쪽으로 실패).
+gpu_vram_guard() {
+  local what=${1:-GPU 작업} need=${K3SLAB_GPU_MIN_FREE_MIB:-4096} row total used free apps
+  [[ "$need" =~ ^[0-9]+$ ]] || die "K3SLAB_GPU_MIN_FREE_MIB must be a number of MiB"
+  command -v nvidia-smi >/dev/null || die "nvidia-smi not found: cannot check free VRAM before $what (run this on gpu-host)"
+  row=$(nvidia-smi --query-gpu=memory.total,memory.used,memory.free --format=csv,noheader,nounits 2>/dev/null | head -1) ||
+    die "nvidia-smi failed: cannot check free VRAM before $what"
+  IFS=', ' read -r total used free <<<"$row"
+  [[ "$free" =~ ^[0-9]+$ ]] || die "could not read free VRAM from nvidia-smi ('$row')"
+  if ((free < need)); then
+    apps=$(nvidia-smi --query-compute-apps=pid,used_memory,process_name --format=csv,noheader,nounits 2>/dev/null |
+      sort -t, -k2 -nr | awk -F', ' '{ n = $3; sub(/ .*/, "", n); sub(/.*\//, "", n); printf "  pid %s  %s MiB  %s\n", $1, $2, n }')
+    log "VRAM free ${free} MiB / ${total} MiB (used ${used} MiB); ${what} needs at least ${need} MiB free"
+    log "processes holding VRAM (largest first):"
+    printf '%s\n' "${apps:-  (none listed)}" >&2
+    die "not starting ${what}: free VRAM ${free} MiB < ${need} MiB. Close the program holding VRAM first (this script never kills it)"
+  fi
+  log "VRAM check ok for ${what}: free ${free} MiB / ${total} MiB (need ${need} MiB)"
+}

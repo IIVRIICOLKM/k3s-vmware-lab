@@ -27,18 +27,41 @@ fi
 # --- 2) 필수 파일 목록 (저장소 최상위 기준 상대 경로) ---
 required=(
   .gitignore
+  Jenkinsfile
   README.md
   apps/infer/Dockerfile
+  apps/infer/Makefile
+  apps/infer/backend.h
+  apps/infer/backend_cpu.cpp
+  apps/infer/backend_cuda.cu
+  apps/infer/backend_nocuda.cpp
+  apps/infer/config.cpp
+  apps/infer/config.h
   apps/infer/main.cpp
+  apps/infer/metrics.cpp
+  apps/infer/metrics.h
+  apps/infer/model.cpp
+  apps/infer/model.h
+  apps/infer/queue.h
+  apps/infer/util.cpp
+  apps/infer/util.h
+  apps/infer/worker.cpp
+  apps/infer/worker.h
   apps/train/Dockerfile
+  apps/train/datasets.py
+  apps/train/jobdb.py
+  apps/train/requirements.txt
   apps/train/train.py
   charts/k3slab-workload/Chart.yaml
   charts/k3slab-workload/templates/_helpers.tpl
   charts/k3slab-workload/templates/infer-deployment.yaml
   charts/k3slab-workload/templates/train-job.yaml
+  charts/k3slab-workload/values-infer-argocd.yaml
   charts/k3slab-workload/values-infer.yaml
   charts/k3slab-workload/values-train.yaml
   charts/k3slab-workload/values.yaml
+  docs/plan-week11-capacity.md
+  docs/plan-week13-verification.md
   docs/vmware-iac-handoff.md
   docs/vmware-workstation-iac-workflow.png
   docs/assets/iac-workflow.svg
@@ -66,12 +89,39 @@ required=(
   infra/ansible/roles/k3s_node/tasks/main.yml
   infra/ansible/roles/k3s_node/templates/k3s.service.j2
   infra/ansible/roles/k3s_server/tasks/main.yml
+  infra/k8s/argocd/application-infer.yaml
+  infra/k8s/argocd/gitea.yaml
+  infra/k8s/argocd/install.yaml
+  infra/k8s/argocd/install.yaml.sha256
+  infra/k8s/argocd/kustomization.yaml
+  infra/k8s/argocd/namespace.yaml
+  infra/k8s/argocd/patches/remove-unused.yaml
+  infra/k8s/coredns-custom.yaml
   infra/k8s/gpu-smoke-job.yaml
   infra/k8s/labs/00-namespace.yaml
   infra/k8s/labs/10-gpu-placement.yaml
   infra/k8s/labs/20-echo-api.yaml
   infra/k8s/labs/21-load-client.yaml
   infra/k8s/labs/30-restart-demo.yaml
+  infra/k8s/jenkins/README.md
+  infra/k8s/jenkins/ci-base.yaml
+  infra/k8s/jenkins/values.yaml
+  infra/k8s/monitoring/README.md
+  infra/k8s/monitoring/dashboards/k3slab-inference.json
+  infra/k8s/monitoring/dashboards/k3slab-nodes.json
+  infra/k8s/monitoring/dashboards/k3slab-training.json
+  infra/k8s/monitoring/dcgm-exporter.yaml
+  infra/k8s/monitoring/grafana.yaml
+  infra/k8s/monitoring/grafana/dashboards.yaml
+  infra/k8s/monitoring/grafana/datasources.yaml
+  infra/k8s/monitoring/kube-state-metrics.yaml
+  infra/k8s/monitoring/kustomization.yaml
+  infra/k8s/monitoring/namespace.yaml
+  infra/k8s/monitoring/node-exporter.yaml
+  infra/k8s/monitoring/prometheus.yaml
+  infra/k8s/monitoring/prometheus/prometheus.yml
+  infra/k8s/mysql-schema.sql
+  infra/k8s/mysql.yaml
   infra/k8s/nvidia-device-plugin.yaml
   infra/k8s/registry.yaml
   infra/packer/http/kickstart.pkrtpl.cfg
@@ -86,24 +136,52 @@ required=(
   infra/terraform/terraform.example.tfvars
   infra/terraform/variables.tf
   infra/terraform/versions.tf
+  scripts/argocd-deploy.sh
+  scripts/argocd-source.sh
+  scripts/argocd-test.sh
+  scripts/capacity-report.sh
+  scripts/cicd-e2e-test.sh
+  scripts/cicd-set-tag.sh
   scripts/cluster-apply.sh
   scripts/entry.sh
+  scripts/fault-test.sh
   scripts/fetch-rocky-iso.sh
   scripts/golden-build.sh
   scripts/infer-bench.sh
+  scripts/infer-gpu-bench.sh
   scripts/image-build.sh
+  scripts/jenkins-check.sh
+  scripts/jenkins-ci-test.sh
+  scripts/jenkins-deploy.sh
+  scripts/jenkins-record.sh
+  scripts/jenkins-registry.sh
+  scripts/jenkins-run.sh
+  scripts/jenkins-stage-cpp.sh
+  scripts/jenkins-stage-helm.sh
+  scripts/jenkins-stage-python.sh
+  scripts/jenkins-stage-shell.sh
+  scripts/job-db-test.sh
+  scripts/job.sh
   scripts/k3s-lab.sh
   scripts/lib/common.sh
   scripts/lib/pinned-versions.env
+  scripts/monitoring-deploy.sh
+  scripts/monitoring-test.sh
+  scripts/mysql-deploy.sh
   scripts/preflight.sh
   scripts/provider-smoke-test.sh
   scripts/register-vms.sh
   scripts/render-inventory.sh
+  scripts/scenario-test.sh
   scripts/tf.sh
   scripts/train-resume-test.sh
   scripts/verify-project.sh
   scripts/vmware-modules.sh
   scripts/vmrest-start.sh
+  tests/infer/test_metrics.cpp
+  tests/train/test_datasets.py
+  tests/train/test_jobdb.py
+  tests/train/test_train.py
 )
 
 # --- 3) 존재 여부·빈 파일 검사 ---
